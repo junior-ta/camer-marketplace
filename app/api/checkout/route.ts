@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { getToken } from "next-auth/jwt"
 import { supabaseAdmin } from "@/lib/supabase"
 import Stripe from "stripe"
+import {
+  SHIPPING_FLAT_RATE_CENTS,
+  SHIPPING_LABEL,
+  SHIPPING_MIN_DAYS,
+  SHIPPING_MAX_DAYS,
+} from "@/lib/shipping"
 
 // Initialize Stripe with the secret key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -117,31 +123,66 @@ export async function POST(req: NextRequest) {
           metadata: { product_id: item.product_id },
         },
         unit_amount: Math.round(item.price * 100),
+        // US style pricing: tax is added on top of the listed price
+        tax_behavior: "exclusive" as const,
       },
       quantity: item.quantity,
     }))
 
     // Create Stripe session
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      payment_method_types: ["card"],
-      line_items: lineItems,
-      metadata: {
-        user_id: token.id as string,
-        temp_reservation_id: tempSessionId,
-        cart_items: JSON.stringify(
-          items.map((i) => ({
-            product_id: i.product_id,
-            quantity:   i.quantity,
-            price:      i.price,
-          }))
-        ),
-      },
-      success_url: `${process.env.NEXTAUTH_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXTAUTH_URL}/checkout/cancel?session_id={CHECKOUT_SESSION_ID}`,
-      // Stripe session also expires in 30 min
-      expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
-    })
+    let session: Stripe.Checkout.Session
+    try {
+      session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        payment_method_types: ["card"],
+        line_items: lineItems,
+        // Stripe collects the delivery address (we only ship within the US)
+        shipping_address_collection: { allowed_countries: ["US"] },
+        // One flat rate per order
+        shipping_options: [
+          {
+            shipping_rate_data: {
+              type: "fixed_amount",
+              display_name: SHIPPING_LABEL,
+              fixed_amount: { amount: SHIPPING_FLAT_RATE_CENTS, currency: "usd" },
+              tax_behavior: "exclusive",
+              tax_code: "txcd_92010001", // Stripe's tax code for shipping
+              delivery_estimate: {
+                minimum: { unit: "business_day", value: SHIPPING_MIN_DAYS },
+                maximum: { unit: "business_day", value: SHIPPING_MAX_DAYS },
+              },
+            },
+          },
+        ],
+        // Stripe Tax works out sales tax from the delivery address.
+        // Requires Stripe Tax to be set up in the Stripe dashboard.
+        automatic_tax: { enabled: true },
+        metadata: {
+          user_id: token.id as string,
+          temp_reservation_id: tempSessionId,
+          cart_items: JSON.stringify(
+            items.map((i) => ({
+              product_id: i.product_id,
+              quantity:   i.quantity,
+              price:      i.price,
+            }))
+          ),
+        },
+        success_url: `${process.env.NEXTAUTH_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${process.env.NEXTAUTH_URL}/checkout/cancel?session_id={CHECKOUT_SESSION_ID}`,
+        // Stripe session also expires in 30 min
+        expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+      })
+    } catch (stripeError) {
+      // No Stripe session means no payment, so free the reserved stock now
+      // instead of holding it for 30 minutes
+      await supabaseAdmin
+        .from("stock_reservations")
+        .update({ status: "released" })
+        .eq("stripe_session_id", tempSessionId)
+        .eq("status", "pending")
+      throw stripeError
+    }
 
     // Update reservation with the real Stripe session ID
     await supabaseAdmin

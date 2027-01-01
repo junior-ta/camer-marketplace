@@ -32,7 +32,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart.
 - The homepage keeps its filters (`search`, `category`, `maxPrice`) in sync with the URL in both directions; take care with its effects.
 - Order status transitions are defined twice: `STATUS_TRANSITIONS` in `app/api/admin/orders/[id]/route.ts` and `NEXT_STATUSES` in `app/admin/orders/page.tsx`. Keep them in step. Cancelling an order does not restock items or refund the payment.
-- The DB schema, RLS policies and SQL functions exist only in Supabase; there are no migrations in the repo.
+- The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/`, run by hand in the SQL Editor.
 
 ## Project structure
 - `proxy.ts` (root): rate limiting + route protection (Next 16 rename of middleware)
@@ -77,6 +77,8 @@ Tables: `users, categories, products, cart_items, orders, order_items, contact_m
 3. Webhook `checkout.session.completed`: create order + order_items, confirm reservation, `decrement_stock_atomic`, clear cart. `checkout.session.expired`: release reservation.
 4. Admin moves orders through statuses via `PATCH /api/admin/orders/[id]` (transition rules enforced).
 
+Shipping and tax: one flat rate per order, set in `lib/shipping.ts` and shared by the API and UI. `products.shipping_options` is no longer used. Stripe collects a US address and Stripe Tax adds sales tax (needs setup in the Stripe dashboard, or session creation fails). The webhook saves name, address, shipping and tax on `orders` (columns from `supabase/001_order_shipping_and_tax.sql`) after inserting the order, and logs SHIPPING ALERT if that fails.
+
 ## Security layers
 Security headers + CSP; rate limiting in `proxy.ts`; route protection (`/cart`, `/checkout`, `/orders`); Zod validation; bcrypt; RLS; parameterized Supabase queries; server-side pricing and stock; verified Stripe webhooks; admin allowlist.
 
@@ -86,7 +88,6 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 ## Known issues (found 2027-01-01; remove when fixed)
 - `/api/checkout` stores the cart as JSON in one Stripe metadata value, which Stripe caps at 500 characters. At about 80 characters per line, carts with roughly 7+ different products will fail, after stock has been reserved.
 - The CSP in `next.config.ts` blocks resources the UI uses: Unsplash images (home, login, register) and the Google Fonts Inter stylesheet (`Navbar.tsx`).
-- The checkout page says shipping and tax are "Calculated by Stripe", but the Stripe session in `/api/checkout` sets neither and does not collect a shipping address, so customers pay only the item subtotal.
 - The webhook ignores errors from the `order_items` insert, so a paid order could be saved without its items.
 - `npm run lint` has one error: set-state-in-effect in `components/Navbar.tsx`.
 

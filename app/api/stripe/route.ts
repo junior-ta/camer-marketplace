@@ -92,6 +92,33 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     throw new Error(`Failed to create order: ${orderError?.message}`)
   }
 
+  // ── Save delivery address, shipping and tax ────────────────
+  // Done separately from the insert above so that a problem here
+  // can never stop a paid order from being recorded.
+  // Older Stripe API versions put the address in session.shipping_details.
+  const shipping =
+    session.collected_information?.shipping_details ??
+    (session as unknown as {
+      shipping_details?: Stripe.Checkout.Session.CollectedInformation.ShippingDetails | null
+    }).shipping_details
+
+  const { error: shippingError } = await supabaseAdmin
+    .from("orders")
+    .update({
+      shipping_name:    shipping?.name ?? null,
+      shipping_address: shipping?.address ?? null,
+      shipping_amount:  (session.total_details?.amount_shipping ?? 0) / 100,
+      tax_amount:       (session.total_details?.amount_tax ?? 0) / 100,
+    })
+    .eq("id", order.id)
+
+  if (shippingError || !shipping?.address) {
+    console.error(
+      `⚠️ SHIPPING ALERT: Order ${order.id} — address not saved, look it up in Stripe (${session.id}):`,
+      shippingError?.message ?? "no address in Stripe session"
+    )
+  }
+
   // ── 2. Create order items ──────────────────────────────────
   await supabaseAdmin.from("order_items").insert(
     cartItems.map((item) => ({

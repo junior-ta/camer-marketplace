@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { Package, ArrowLeft, Truck, CheckCircle, Clock, XCircle } from "lucide-react"
 import { Skeleton } from "@/components/Skeleton"
+import { formatAddress, type ShippingAddress } from "@/lib/shipping"
 
 // ── Types ──────────────────────────────────────────────────────
 interface OrderProduct {
@@ -27,6 +28,11 @@ interface Order {
   status: string
   total_amount: number
   stripe_session_id: string
+  // Empty on orders placed before shipping details were saved
+  shipping_name?: string | null
+  shipping_address?: ShippingAddress | null
+  shipping_amount?: number | null
+  tax_amount?: number | null
   created_at: string
   updated_at: string
   order_items: OrderItem[]
@@ -290,12 +296,21 @@ export default function OrderDetailPage() {
               <span style={{ fontSize: 13, color: "#6b7280" }}>Subtotal</span>
               <span style={{ fontSize: 13, fontWeight: 600 }}>${subtotal.toFixed(2)}</span>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ fontSize: 13, color: "#6b7280" }}>Shipping & Tax</span>
-              <span style={{ fontSize: 13, color: "#006b35", fontWeight: 600 }}>
-                ${(order.total_amount - subtotal).toFixed(2)}
-              </span>
-            </div>
+            {/* Separate lines when saved; one combined line for older orders */}
+            {(order.shipping_amount != null && order.tax_amount != null
+              ? [
+                  { label: "Shipping", amount: order.shipping_amount },
+                  { label: "Tax", amount: order.tax_amount },
+                ]
+              : [{ label: "Shipping & Tax", amount: order.total_amount - subtotal }]
+            ).map((row) => (
+              <div key={row.label} style={{ display: "flex", justifyContent: "space-between" }}>
+                <span style={{ fontSize: 13, color: "#6b7280" }}>{row.label}</span>
+                <span style={{ fontSize: 13, color: "#006b35", fontWeight: 600 }}>
+                  ${row.amount.toFixed(2)}
+                </span>
+              </div>
+            ))}
             <div style={{
               display: "flex", justifyContent: "space-between",
               paddingTop: 12, borderTop: "2px solid #1a1c1c", marginTop: 4,
@@ -307,6 +322,26 @@ export default function OrderDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Delivery address */}
+        {order.shipping_address && (
+          <div style={{
+            backgroundColor: "#fff", borderRadius: 16,
+            padding: "20px 24px", border: "1px solid #f0f0f0",
+            display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 24,
+          }}>
+            <Truck size={18} color="#006b35" />
+            <div style={{ fontSize: 13, color: "#4b5563", lineHeight: 1.6 }}>
+              <p style={{ fontSize: 12, color: "#9ca3af" }}>Delivery Address</p>
+              {order.shipping_name && (
+                <p style={{ fontWeight: 700, color: "#1a1c1c" }}>{order.shipping_name}</p>
+              )}
+              {formatAddress(order.shipping_address).map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Stripe reference */}
         <div style={{

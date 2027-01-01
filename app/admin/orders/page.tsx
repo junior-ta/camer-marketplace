@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { formatAddress, type ShippingAddress } from "@/lib/shipping"
 import { Package, Truck, CheckCircle, XCircle, Clock } from "lucide-react"
 
 interface OrderProduct { id: string; name: string; images: string[] }
@@ -14,6 +15,8 @@ interface Order {
   total_amount: number
   created_at: string
   user_id: string
+  shipping_name?: string | null
+  shipping_address?: ShippingAddress | null
   order_items: OrderItem[]
 }
 
@@ -217,6 +220,14 @@ export default function AdminOrdersPage() {
                         </p>
                         <p style={{ fontSize: 11, color: "#9ca3af", marginTop: 1 }}>
                           User: {order.user_id.slice(0, 8)}...
+                        </p>
+                        {/* Where to send the parcel */}
+                        <p style={{ fontSize: 12, color: "#4b5563", marginTop: 4, maxWidth: 260 }}>
+                          {order.shipping_address
+                            ? [order.shipping_name, ...formatAddress(order.shipping_address)]
+                                .filter(Boolean)
+                                .join(", ")
+                            : "No address saved, check Stripe"}
                         </p>
                       </div>
                     </div>

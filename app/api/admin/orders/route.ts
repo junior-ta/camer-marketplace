@@ -17,11 +17,7 @@ export async function GET(req: NextRequest) {
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select(`
-        id,
-        status,
-        total_amount,
-        user_id,
-        created_at,
+        *,
         order_items (
           id, quantity, unit_price,
           products ( id, name, images )

@@ -20,12 +20,7 @@ export async function GET(
     const { data, error } = await supabaseAdmin
       .from("orders")
       .select(`
-        id,
-        status,
-        total_amount,
-        stripe_session_id,
-        created_at,
-        updated_at,
+        *,
         order_items (
           id,
           quantity,

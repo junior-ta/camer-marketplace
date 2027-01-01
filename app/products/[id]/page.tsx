@@ -3,6 +3,12 @@
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
+import {
+  SHIPPING_FLAT_RATE,
+  SHIPPING_LABEL,
+  SHIPPING_MIN_DAYS,
+  SHIPPING_MAX_DAYS,
+} from "@/lib/shipping"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import StockBadge from "@/components/StockBadge"
@@ -10,7 +16,6 @@ import { ShoppingCart, Truck, Shield, ChevronDown, ChevronUp } from "lucide-reac
 import { useCart } from "@/components/CartContext"
 import { Skeleton } from "@/components/Skeleton"
 
-interface ShippingOption { name: string; price: number; days: string }
 interface Product {
   id: string
   name: string
@@ -19,7 +24,6 @@ interface Product {
   price: number
   stock_qty: number
   images: string[]
-  shipping_options: ShippingOption[]
   categories: { name: string; slug: string } | null
 }
 
@@ -330,35 +334,31 @@ export default function ProductDetailPage() {
               </button>
             </div>
 
-            {/* Shipping options */}
-            {product.shipping_options && product.shipping_options.length > 0 && (
+            {/* Shipping: the flat rate charged at checkout */}
+            <div style={{
+              backgroundColor: "#fff",
+              borderRadius: 16, padding: "20px 24px",
+              border: "1px solid #e8e8e8",
+              display: "flex", alignItems: "center", gap: 12,
+            }}>
               <div style={{
-                backgroundColor: "#fff",
-                borderRadius: 16, padding: "20px 24px",
-                border: "1px solid #e8e8e8",
-                display: "flex", flexDirection: "column", gap: 14,
+                width: 36, height: 36, borderRadius: "50%",
+                backgroundColor: "#e8f5ee",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                flexShrink: 0,
               }}>
-                {product.shipping_options.map((opt, i) => (
-                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <div style={{
-                      width: 36, height: 36, borderRadius: "50%",
-                      backgroundColor: "#e8f5ee",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      flexShrink: 0,
-                    }}>
-                      <Truck size={16} color="#006b35" />
-                    </div>
-                    <div style={{ flexGrow: 1 }}>
-                      <p style={{ fontSize: 13, fontWeight: 700, color: "#1a1c1c" }}>{opt.name}</p>
-                      <p style={{ fontSize: 12, color: "#6b7280" }}>Arrives in {opt.days} business days</p>
-                    </div>
-                    <span style={{ fontSize: 14, fontWeight: 800, color: "#006b35" }}>
-                      {opt.price === 0 ? "Free" : `$${opt.price.toFixed(2)}`}
-                    </span>
-                  </div>
-                ))}
+                <Truck size={16} color="#006b35" />
               </div>
-            )}
+              <div style={{ flexGrow: 1 }}>
+                <p style={{ fontSize: 13, fontWeight: 700, color: "#1a1c1c" }}>{SHIPPING_LABEL}</p>
+                <p style={{ fontSize: 12, color: "#6b7280" }}>
+                  Flat rate per order, arrives in {SHIPPING_MIN_DAYS}-{SHIPPING_MAX_DAYS} business days
+                </p>
+              </div>
+              <span style={{ fontSize: 14, fontWeight: 800, color: "#006b35" }}>
+                ${SHIPPING_FLAT_RATE.toFixed(2)}
+              </span>
+            </div>
 
             {/* Guarantee */}
             <div style={{
@@ -420,7 +420,7 @@ export default function ProductDetailPage() {
               </button>
               {shippingOpen && (
                 <p style={{ fontSize: 14, lineHeight: 1.8, color: "#4b5563" }}>
-                  We ship all orders within 1-2 business days. Standard shipping takes 5-7 days. Express shipping takes 2-3 days. Returns accepted within 30 days of delivery for unopened items.
+                  We ship all orders within 1-2 business days. Standard shipping takes {SHIPPING_MIN_DAYS}-{SHIPPING_MAX_DAYS} business days. Returns accepted within 30 days of delivery for unopened items.
                 </p>
               )}
             </div>

@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -368,9 +369,9 @@ export default function CartPage() {
                 <span style={{ fontSize: 13, fontWeight: 600 }}>${subtotal.toFixed(2)}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 13, color: "#6b7280" }}>Shipping</span>
-                <span style={{ fontSize: 13, color: "#006b35", fontWeight: 600 }}>
-                  Calculated at checkout
+                <span style={{ fontSize: 13, color: "#6b7280" }}>Shipping (flat rate)</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>
+                  ${SHIPPING_FLAT_RATE.toFixed(2)}
                 </span>
               </div>
             </div>
@@ -381,9 +382,9 @@ export default function CartPage() {
               alignItems: "center",
               borderTop: "2px solid #1a1c1c", paddingTop: 20, marginBottom: 24,
             }}>
-              <span style={{ fontSize: 16, fontWeight: 800, color: "#1a1c1c" }}>Total</span>
+              <span style={{ fontSize: 16, fontWeight: 800, color: "#1a1c1c" }}>Total before tax</span>
               <span style={{ fontSize: 22, fontWeight: 900, color: "#006b35", letterSpacing: "-0.03em" }}>
-                ${subtotal.toFixed(2)}
+                ${(subtotal + SHIPPING_FLAT_RATE).toFixed(2)}
               </span>
             </div>
 

@@ -7,6 +7,7 @@ import { useCart } from "@/components/CartContext"
 import { toast } from "sonner"
 import { ArrowRight, ShieldCheck, Lock } from "lucide-react"
 import Link from "next/link"
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping"
 
 export default function CheckoutPage() {
   const { data: session } = useSession()
@@ -176,15 +177,15 @@ export default function CheckoutPage() {
                 <span style={{ fontSize: 13, fontWeight: 600 }}>${subtotal.toFixed(2)}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 13, color: "#6b7280" }}>Shipping</span>
-                <span style={{ fontSize: 13, color: "#006b35", fontWeight: 600 }}>
-                  Calculated by Stripe
+                <span style={{ fontSize: 13, color: "#6b7280" }}>Shipping (flat rate)</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>
+                  ${SHIPPING_FLAT_RATE.toFixed(2)}
                 </span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ fontSize: 13, color: "#6b7280" }}>Tax</span>
                 <span style={{ fontSize: 13, color: "#006b35", fontWeight: 600 }}>
-                  Calculated by Stripe
+                  Added at payment
                 </span>
               </div>
             </div>
@@ -197,13 +198,13 @@ export default function CheckoutPage() {
               paddingTop: 20, marginBottom: 28,
             }}>
               <span style={{ fontSize: 16, fontWeight: 800, color: "#1a1c1c" }}>
-                Total
+                Total before tax
               </span>
               <span style={{
                 fontSize: 24, fontWeight: 900,
                 color: "#006b35", letterSpacing: "-0.03em",
               }}>
-                ${subtotal.toFixed(2)}+
+                ${(subtotal + SHIPPING_FLAT_RATE).toFixed(2)}
               </span>
             </div>
 
