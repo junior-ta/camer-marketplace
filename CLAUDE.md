@@ -1,0 +1,100 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Camer-Market
+
+E-commerce site selling imported African products to customers in the USA. Planning to go live and start selling in 2027. Repo folder: `camer-marketplace`.
+
+## Stack
+- Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- next-auth v5 beta (Credentials, JWT sessions, custom `users` table; NOT Supabase Auth)
+- Supabase (Postgres, RLS, Storage) — free tier, cold starts are slow
+- Stripe Checkout (hosted) + webhooks, apiVersion `2026-02-25.clover`
+- Zod v4, bcryptjs (cost 12), shadcn/ui (card, button, input, label, badge, dialog, separator, sheet, avatar, dropdown-menu, sonner), lucide-react
+- Docker (Dockerfile + docker-compose; needs `output: "standalone"` in next.config.ts — not yet added)
+- Dev env: Windows + PowerShell, VS Code
+
+## Commands
+- `npm run dev` → `next dev --port 3002` (port 3000 is occupied on the dev machine)
+- `stripe listen --forward-to localhost:3002/api/stripe --events checkout.session.completed,checkout.session.expired`
+- `npm run lint`, `npm run build`, `npm audit`; type check only: `npx tsc --noEmit`; one file: `npx eslint "app/page.tsx"`
+- There is no test framework or test suite. Verify with lint, type check, build and manual testing.
+- README.md is mostly create-next-app boilerplate (its port 3000 is wrong here).
+- PowerShell: no `&&`; quote paths with parentheses, e.g. `"app/(auth)/login"`
+
+## Environment variables (`.env.local`, never commit; template in `.env.example`, `lib/env.ts` is meant to validate them, but nothing imports it, so the check never runs)
+NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXTAUTH_SECRET, NEXTAUTH_URL (must match dev port 3002), STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_EMAILS (comma-separated).
+
+## Architecture
+- Pages are mostly client components that fetch from `app/api/*`; the browser does not query Supabase directly. Public catalog routes use the anon `supabase` client (RLS applies); all other data routes use `supabaseAdmin`, which bypasses RLS, so each of those routes must do its own auth and ownership check (`.eq("user_id", token.id)`).
+- `proxy.ts` protects only `/cart`, `/checkout`, `/orders`. `/admin` is not covered: the page redirects client-side, and the real protection is `isAdmin(req)` in each admin API route.
+- The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart.
+- The homepage keeps its filters (`search`, `category`, `maxPrice`) in sync with the URL in both directions; take care with its effects.
+- Order status transitions are defined twice: `STATUS_TRANSITIONS` in `app/api/admin/orders/[id]/route.ts` and `NEXT_STATUSES` in `app/admin/orders/page.tsx`. Keep them in step. Cancelling an order does not restock items or refund the payment.
+- The DB schema, RLS policies and SQL functions exist only in Supabase; there are no migrations in the repo.
+
+## Project structure
+- `proxy.ts` (root): rate limiting + route protection (Next 16 rename of middleware)
+- `next.config.ts`: security headers (CSP, HSTS, X-Frame-Options, etc.), image remotePatterns (`**.supabase.co`, `images.unsplash.com`)
+- `lib/`: `supabase.ts` (`supabase` anon, `supabaseAdmin` service role), `auth.ts`, `admin.ts` (`isAdmin(req)`), `env.ts`
+- `components/`: Navbar, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
+- `app/layout.tsx`: SessionProvider > CartProvider > Navbar + children + sonner Toaster
+- Pages: `/`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, plus `not-found`, `error`, `global-error`
+- API: `auth/[...nextauth]`, `auth/register`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/check`, `admin/upload`
+
+## Critical gotchas
+- Next 16: file is `proxy.ts`, export `async function proxy(req)`. Not `middleware.ts`.
+- Zod v4: use `error.issues` (not `.errors`); path keys are `PropertyKey`, guard symbols.
+- No Supabase Auth → `auth.uid()` is unusable in RLS; FKs point to `users(id)`, not `auth.users`. All writes go through API routes with `supabaseAdmin`.
+- `supabaseAdmin` only in server code. Never import in client components.
+- `useSearchParams()` requires a `<Suspense>` boundary.
+- Never call `router.push` during render; use `useEffect`.
+- `app/api/auth/[...nextauth]/route.ts` must exist.
+- After deleting or moving a page, `npm run build` can fail on stale generated types in `.next/dev/types`. Stop the dev server, delete that folder and rebuild.
+- Supabase joined-row typing: cast via `unknown`.
+- Stripe webhook must read the raw body and verify with `constructEvent`.
+- Rate limiter must not count NextAuth's internal calls; only credentials callback (5/min) is limited and redirects to `/login?error=rate_limited`.
+
+## Conventions
+- Every route: try/catch, Zod-validate input first, identity from `getToken()` (never from request body), prices from DB (never from client).
+- Admin routes call `isAdmin(req)` (ADMIN_EMAILS).
+- Errors: inline on forms (login shows inline box); toasts via sonner (1s default set in `app/layout.tsx`; errors usually pass `duration: 2500`).
+- Styling: hand-written inline style objects, brand green editorial look (#006b35 / #008744, dark #1a3d2b, bg #f9f9f9, Inter, pill buttons, radius 16–20). Responsive classes in globals.css: `.detail-grid .cart-grid .checkout-grid .contact-grid .page-padding .footer-grid .hero-stats`.
+- Loading states use Skeleton components.
+- Annotate code with explanatory comments. Work one step at a time and explain what each change does.
+
+## Database (Supabase)
+Tables: `users, categories, products, cart_items, orders, order_items, contact_messages, stock_reservations`.
+- RLS on all tables: products/categories public read; contact_messages public insert; everything else service_role only.
+- `update_updated_at` triggers, indexes on hot columns.
+- Functions: `decrement_stock_atomic`, `reserve_stock_atomic` (both use `FOR UPDATE` row locks), `release_expired_reservations`.
+- Storage bucket `product-images`: public read, service-role writes.
+
+## Checkout flow
+1. `/checkout` → `POST /api/checkout`: auth, read cart from DB, release the user's stale pending reservations, `reserve_stock_atomic` (30-min expiry), create Stripe session with DB prices; metadata has user_id, reservation id, cart items; `cancel_url` carries `?session_id={CHECKOUT_SESSION_ID}`.
+2. Cancel → `/checkout/cancel` calls `/api/checkout/cancel` to release the reservation.
+3. Webhook `checkout.session.completed`: create order + order_items, confirm reservation, `decrement_stock_atomic`, clear cart. `checkout.session.expired`: release reservation.
+4. Admin moves orders through statuses via `PATCH /api/admin/orders/[id]` (transition rules enforced).
+
+## Security layers
+Security headers + CSP; rate limiting in `proxy.ts`; route protection (`/cart`, `/checkout`, `/orders`); Zod validation; bcrypt; RLS; parameterized Supabase queries; server-side pricing and stock; verified Stripe webhooks; admin allowlist.
+
+## Status
+Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin, reservations, responsive, loading/error states, env config).
+
+## Known issues (found 2027-01-01; remove when fixed)
+- `/api/checkout` stores the cart as JSON in one Stripe metadata value, which Stripe caps at 500 characters. At about 80 characters per line, carts with roughly 7+ different products will fail, after stock has been reserved.
+- The CSP in `next.config.ts` blocks resources the UI uses: Unsplash images (home, login, register) and the Google Fonts Inter stylesheet (`Navbar.tsx`).
+- The checkout page says shipping and tax are "Calculated by Stripe", but the Stripe session in `/api/checkout` sets neither and does not collect a shipping address, so customers pay only the item subtotal.
+- The webhook ignores errors from the `order_items` insert, so a paid order could be saved without its items.
+- `npm run lint` has one error: set-state-in-effect in `components/Navbar.tsx`.
+
+## Remaining / TODO
+- Docker production build: add `output: "standalone"`, fix compose port.
+- Deploy (e.g. Vercel), smoke test, register production Stripe webhook, switch to live keys.
+- In-memory rate limiter isn't serverless-safe → Upstash Redis.
+- Schedule `release_expired_reservations()` (pg_cron).
+- Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.
+- Stubs: "Forgot password", footer links.
+- Migrate `<img>` to `next/image`; fix the setState-in-effect lint error in Navbar.
