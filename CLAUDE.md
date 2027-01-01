@@ -107,6 +107,6 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
 - Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.
 - Stub: "Forgot password".
-- Starter catalog: prices are placeholders, and the photos for Djino, Nido, Maggi Cube, Anime Design Pants, Brazilian Wig and Killwinner are stand-ins, not the real product. Replace before launch.
+- Some starter photos are still in use and may not show the real product: Maggi Cube (its only photo), Black Soap (main photo), Nido, Chin Chin and Brazilian Wig (second photo). Replace before launch.
 - Products have no size or color options, which clothing, shoes and wigs need.
 - Fix the setState-in-effect lint error in Navbar.
