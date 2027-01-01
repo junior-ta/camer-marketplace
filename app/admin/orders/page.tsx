@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
+import AdminTabs from "@/components/admin/AdminTabs"
 import { formatAddress, type ShippingAddress } from "@/lib/shipping"
 import { Package, Truck } from "lucide-react"
 import { STATUS_CONFIG } from "@/components/orderStatusConfig"
@@ -128,6 +129,8 @@ export default function AdminOrdersPage() {
       fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+
+        <AdminTabs active="orders" />
 
         {/* Header */}
         <div style={{ marginBottom: 40 }}>

@@ -100,7 +100,7 @@ export async function findUnavailableItems(
   const [products, reservations] = await Promise.all([
     supabaseAdmin
       .from("products")
-      .select("id, stock_qty")
+      .select("id, stock_qty, is_active")
       .in("id", items.map((i) => i.product_id)),
     supabaseAdmin
       .from("stock_reservations")
@@ -115,8 +115,9 @@ export async function findUnavailableItems(
 
   return items
     .map((item) => {
-      const stock =
-        products.data.find((p) => p.id === item.product_id)?.stock_qty ?? 0
+      // A product hidden by an admin counts as having no stock
+      const product = products.data.find((p) => p.id === item.product_id)
+      const stock = product?.is_active ? product.stock_qty : 0
       const held = heldItems
         .filter((h) => h.product_id === item.product_id)
         .reduce((sum, h) => sum + h.quantity, 0)

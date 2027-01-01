@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
 import { isAdmin } from "@/lib/admin"
+import { PRODUCT_IMAGE_BUCKET } from "@/lib/productInput"
 
 // Secure server-side image upload to Supabase Storage.
 export async function POST(req: NextRequest) {
@@ -47,17 +48,18 @@ export async function POST(req: NextRequest) {
 
     // Upload using service role (bypasses RLS — safe server-side only)
     const { data, error } = await supabaseAdmin.storage
-      .from("product-images")
+      .from(PRODUCT_IMAGE_BUCKET)
       .upload(path, buffer, {
         contentType: file.type,
         upsert: false, // never overwrite existing files
+        cacheControl: "31536000", // file names are unique, so browsers can keep them for a year
       })
 
     if (error) throw error
 
     // Get the public URL for this image
     const { data: urlData } = supabaseAdmin.storage
-      .from("product-images")
+      .from(PRODUCT_IMAGE_BUCKET)
       .getPublicUrl(data.path)
 
     return NextResponse.json({

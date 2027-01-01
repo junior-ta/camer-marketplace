@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
-import { ShoppingCart, Search, Mail, User, Package, LogOut, Menu, X } from "lucide-react"
+import { ShoppingCart, Search, Mail, User, Package, Tag, LogOut, Menu, X } from "lucide-react"
 import { useCart } from "@/components/CartContext"
 
 export default function Navbar() {
@@ -360,6 +360,11 @@ export default function Navbar() {
                           <Package size={15} /> Admin Orders
                         </Link>
                       )}
+                      {isAdminUser && (
+                        <Link href="/admin/products" className="dropdown-item" onClick={() => setAccountOpen(false)}>
+                          <Tag size={15} /> Admin Products
+                        </Link>
+                      )}
                       <div style={{ borderTop: "1px solid #f0f0f0" }}>
                         <button
                           className="dropdown-item"
@@ -546,6 +551,16 @@ export default function Navbar() {
                   <Link href="/cart" className="nav-category" onClick={() => setMobileOpen(false)}>
                     My Cart
                   </Link>
+                  {isAdminUser && (
+                    <>
+                      <Link href="/admin/orders" className="nav-category" onClick={() => setMobileOpen(false)}>
+                        Admin Orders
+                      </Link>
+                      <Link href="/admin/products" className="nav-category" onClick={() => setMobileOpen(false)}>
+                        Admin Products
+                      </Link>
+                    </>
+                  )}
                   <button
                     onClick={() => signOut({ callbackUrl: "/" })}
                     style={{

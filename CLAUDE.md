@@ -33,6 +33,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - The homepage keeps its filters (`search`, `category`, `maxPrice`) in sync with the URL in both directions; take care with its effects.
 - Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
 - The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/` (git-ignored and kept local on purpose, like `docs/`; never commit either), run by hand in the SQL Editor.
+- Product admin: validation is shared in `lib/productInput.ts`. Stock only changes through `/stock` as a +/- amount with a compare-and-swap update, never through the edit form, so a sale is not overwritten. New photos must come from our storage bucket and are resized in the browser. Products are hidden (`is_active`), not deleted, because past orders use their details.
 
 ## Project structure
 - `proxy.ts` (root): rate limiting + route protection (Next 16 rename of middleware)
@@ -40,8 +41,8 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - `lib/`: `supabase.ts` (`supabase` anon, `supabaseAdmin` service role), `auth.ts`, `admin.ts` (`isAdmin(req)`), `env.ts`
 - `components/`: Navbar, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
 - `app/layout.tsx`: SessionProvider > CartProvider > Navbar + children + sonner Toaster
-- Pages: `/`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), plus `not-found`, `error`, `global-error`
-- API: `auth/[...nextauth]`, `auth/register`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/check`, `admin/upload`
+- Pages: `/`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, plus `not-found`, `error`, `global-error`
+- API: `auth/[...nextauth]`, `auth/register`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/products`, `admin/products/[id]`, `admin/products/[id]/stock`, `admin/check`, `admin/upload`
 
 ## Critical gotchas
 - Next 16: file is `proxy.ts`, export `async function proxy(req)`. Not `middleware.ts`.
@@ -52,6 +53,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - Never call `router.push` during render; use `useEffect`.
 - `app/api/auth/[...nextauth]/route.ts` must exist.
 - After deleting or moving a page, `npm run build` can fail on stale generated types in `.next/dev/types`. Stop the dev server, delete that folder and rebuild.
+- The dev server can miss a newly created route and return an HTML 404 for it, even after a restart (stale Turbopack cache). Re-save the route file, or stop the server and delete `.next/dev`. Check new routes on port 3002, not only in a production build.
 - Supabase joined-row typing: cast via `unknown`.
 - Stripe webhook must read the raw body and verify with `constructEvent`.
 - Rate limiter must not count NextAuth's internal calls; only credentials callback (5/min) is limited and redirects to `/login?error=rate_limited`.
@@ -69,7 +71,7 @@ Tables: `users, categories, products, cart_items, orders, order_items, contact_m
 - RLS on all tables: products/categories public read; contact_messages public insert; everything else service_role only.
 - `update_updated_at` triggers, indexes on hot columns.
 - Functions: `decrement_stock_atomic`, `reserve_stock_atomic` (both use `FOR UPDATE` row locks), `release_expired_reservations`.
-- Storage bucket `product-images`: public read, service-role writes.
+- Storage bucket `product_images`: public read, service-role writes.
 
 ## Checkout flow
 1. `/checkout` → `POST /api/checkout`: auth, read cart from DB, close the user's earlier reservations and expired ones on the same products, `reserve_stock_atomic` (12-min hold, `RESERVATION_MINUTES`; refusal returns 409 with an `unavailable` list), create Stripe session with DB prices; metadata has user_id, reservation id, cart items; `cancel_url` carries `?session_id={CHECKOUT_SESSION_ID}`.
@@ -97,7 +99,6 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - Docker production build: add `output: "standalone"`, fix compose port.
 - Deploy (e.g. Vercel), smoke test, register production Stripe webhook, switch to live keys.
 - In-memory rate limiter isn't serverless-safe → Upstash Redis.
-- No product admin page: products are added in Supabase (`admin/upload` has no UI).
 - Registration does not verify email ownership, and admin rights depend only on the email, so admin emails must be registered before launch.
 - `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
 - Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.

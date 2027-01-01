@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
         id,
         quantity,
         products (
-          id, name, price, stock_qty, images
+          id, name, price, stock_qty, images, is_active
         )
       `)
       .eq("user_id", token.id)
@@ -60,6 +60,7 @@ export async function POST(req: NextRequest) {
       price: number
       stock_qty: number
       images: string[]
+      is_active: boolean
     }
 
     const items = cartItems.map((item) => {
@@ -74,6 +75,7 @@ export async function POST(req: NextRequest) {
         price:      product.price,
         name:       product.name,
         images:     product.images ?? [],
+        is_active:  product.is_active,
       }
     })
 
@@ -84,6 +86,17 @@ export async function POST(req: NextRequest) {
     // Both also close the matching Stripe page so it can't be paid later.
     await closeUserReservations(token.id as string)
     await closeExpiredReservations(items.map((i) => i.product_id))
+
+    // Products an admin has hidden can't be bought, even from an older cart
+    if (items.some((i) => !i.is_active)) {
+      return NextResponse.json(
+        {
+          error: "Some items are no longer available",
+          unavailable: await findUnavailableItems(items),
+        },
+        { status: 409 }
+      )
+    }
 
     // ── Reserve stock atomically before creating Stripe session ──
         // This prevents overselling in the time between add-to-cart and checkout
