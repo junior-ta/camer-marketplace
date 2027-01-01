@@ -8,12 +8,16 @@ import { toast } from "sonner"
 import { ArrowRight, ShieldCheck, Lock } from "lucide-react"
 import Link from "next/link"
 import { SHIPPING_FLAT_RATE } from "@/lib/shipping"
+import { RESERVATION_MINUTES, type UnavailableItem } from "@/lib/reservation-config"
 
 export default function CheckoutPage() {
   const { data: session } = useSession()
   const router = useRouter()
-  const { items, subtotal, itemCount } = useCart()
+  const { items, subtotal, itemCount, updateItem, removeItem, refreshCart } = useCart()
   const [loading, setLoading] = useState(false)
+  // Products that sold out (or ran low) since they were added to the cart
+  const [unavailable, setUnavailable] = useState<UnavailableItem[]>([])
+  const [fixingCart, setFixingCart] = useState(false)
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -27,8 +31,30 @@ export default function CheckoutPage() {
   // Then add a loading guard before the return:
   if (!session || itemCount === 0) return null
 
+  // Lowers each unavailable item to what is left, or removes it if none are.
+  // Everything else in the cart stays as it is.
+  async function handleFixCart() {
+    setFixingCart(true)
+    try {
+      for (const missing of unavailable) {
+        const cartItem = items.find((i) => i.products.id === missing.product_id)
+        if (!cartItem) continue
+        if (missing.available > 0) await updateItem(cartItem.id, missing.available)
+        else await removeItem(cartItem.id)
+      }
+      setUnavailable([])
+      toast.success("Cart updated")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to update cart", { duration: 2500 })
+      await refreshCart()
+    } finally {
+      setFixingCart(false)
+    }
+  }
+
   async function handleCheckout() {
     setLoading(true)
+    setUnavailable([])
     try {
       // Call our checkout API to create a Stripe session
       const res = await fetch("/api/checkout", {
@@ -37,6 +63,13 @@ export default function CheckoutPage() {
       })
 
       const data = await res.json()
+
+      // Stock problem: show which products instead of a passing toast
+      if (res.status === 409 && data.unavailable?.length > 0) {
+        setUnavailable(data.unavailable)
+        window.scrollTo({ top: 0, behavior: "smooth" })
+        return
+      }
 
       if (!res.ok) {
         toast.error(data.error ?? "Failed to start checkout", { duration: 2500 })
@@ -73,6 +106,54 @@ export default function CheckoutPage() {
             Review your order before paying
           </p>
         </div>
+
+        {/* Items that can no longer be bought in the chosen quantity */}
+        {unavailable.length > 0 && (
+          <div role="alert" style={{
+            backgroundColor: "#fff8e1", border: "1px solid #f0d58a",
+            borderRadius: 16, padding: "20px 24px", marginBottom: 24,
+          }}>
+            <p style={{ fontSize: 15, fontWeight: 800, color: "#5c3d00", marginBottom: 10 }}>
+              {unavailable.length === 1
+                ? "One item in your cart is no longer available in the quantity you chose"
+                : `${unavailable.length} items in your cart are no longer available in the quantity you chose`}
+            </p>
+            <ul style={{ listStyle: "none", padding: 0, margin: "0 0 12px" }}>
+              {unavailable.map((item) => (
+                <li key={item.product_id} style={{ fontSize: 14, color: "#5c3d00", lineHeight: 1.6, marginBottom: 6 }}>
+                  <strong>{item.name}</strong>: you asked for {item.requested},{" "}
+                  {item.available > 0 ? `only ${item.available} left` : "none left"}.
+                  {item.held > 0 && (
+                    <> Another shopper is paying for {item.held}. If they don&apos;t finish,
+                    {item.held === 1 ? " it" : " they"} may be available again within {RESERVATION_MINUTES} minutes.</>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {items.some((i) => !unavailable.some((u) => u.product_id === i.products.id)) && (
+              <p style={{ fontSize: 13, color: "#5c3d00", marginBottom: 14 }}>
+                Everything else in your cart is still available.
+              </p>
+            )}
+            <button
+              onClick={handleFixCart}
+              disabled={fixingCart}
+              style={{
+                padding: "12px 22px", borderRadius: 9999, border: "none",
+                backgroundColor: "#006b35", color: "#fff",
+                fontSize: 13, fontWeight: 700, fontFamily: "inherit",
+                cursor: fixingCart ? "not-allowed" : "pointer",
+                opacity: fixingCart ? 0.6 : 1,
+              }}
+            >
+              {fixingCart
+                ? "Updating..."
+                : unavailable.every((i) => i.available === 0)
+                  ? "Remove from my cart"
+                  : "Update my cart to what's left"}
+            </button>
+          </div>
+        )}
 
         <div className="checkout-grid" 
         style={{
@@ -248,7 +329,8 @@ export default function CheckoutPage() {
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 11, color: "#006b35" }}>
-                  You will be redirected to this website after the payment is done.
+                  We hold your items for {RESERVATION_MINUTES} minutes once you go to payment.
+                  You will come back to this website afterwards.
                 </span>
               </div>
               <p></p>

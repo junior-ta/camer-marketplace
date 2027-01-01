@@ -45,3 +45,9 @@ next-env.d.ts
 
 #stripe
 /stripe
+
+#supabase queries
+/supabase
+
+#private notes
+/docs

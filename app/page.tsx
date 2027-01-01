@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense, useMemo } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useSession } from "next-auth/react"
 import Link from "next/link"
 import ProductCard from "@/components/ProductCard"
 import StockBadge from "@/components/StockBadge"
@@ -24,6 +25,7 @@ interface Category {
 }
 
 function HomePageInner() {
+  const { status: authStatus } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -450,7 +452,8 @@ function HomePageInner() {
         )}
       </section>
 
-      {/* ── BANNER ───────────────────────────────────────── */}
+      {/* ── BANNER (visitors only: logged-in users already have an account) ── */}
+      {authStatus === "unauthenticated" && (
       <section style={{
         margin: "0 40px 80px",
         maxWidth: 1360,
@@ -511,6 +514,7 @@ function HomePageInner() {
           </Link>
         </div>
       </section>
+      )}
 
       {/* ── FOOTER ───────────────────────────────────────── */}
       <footer style={{

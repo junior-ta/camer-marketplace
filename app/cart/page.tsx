@@ -225,8 +225,16 @@ export default function CartPage() {
                   <p style={{ fontSize: 16, fontWeight: 900, color: "#006b35" }}>
                     ${item.products.price.toFixed(2)}
                   </p>
+                  {/* More in the cart than we have left */}
+                  {item.quantity > item.products.stock_qty && (
+                    <p style={{ fontSize: 12, fontWeight: 700, color: "#ba1a1a", marginTop: 4 }}>
+                      {item.products.stock_qty === 0
+                        ? "Sold out, please remove it"
+                        : `Only ${item.products.stock_qty} left, please lower the quantity`}
+                    </p>
+                  )}
                   {/* Low stock warning */}
-                  {item.products.stock_qty <= 10 && item.products.stock_qty > 0 && (
+                  {item.products.stock_qty <= 10 && item.products.stock_qty >= item.quantity && (
                     <p style={{ fontSize: 11, color: "#92600a", marginTop: 4 }}>
                       Only {item.products.stock_qty} left in stock
                     </p>

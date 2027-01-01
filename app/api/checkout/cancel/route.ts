@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getToken } from "next-auth/jwt"
-import { supabaseAdmin } from "@/lib/supabase"
+import { z } from "zod"
+import { closeUserReservations } from "@/lib/reservations"
+
+const cancelSchema = z.object({
+  session_id: z.string().max(255).nullish(),
+})
 
 // ── POST /api/checkout/cancel ──────────────────────────────────
 // Called when user lands on the cancel page.
@@ -14,26 +19,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
     }
 
-    const body = await req.json()
-    const { session_id } = body
-
-    if (session_id) {
-      // Release this specific session's reservation
-      await supabaseAdmin
-        .from("stock_reservations")
-        .update({ status: "released" })
-        .eq("stripe_session_id", session_id)
-        .eq("user_id", token.id)
-        .eq("status", "pending")
-    } else {
-      // No session ID — release ALL pending reservations for this user
-      // This is the safest fallback
-      await supabaseAdmin
-        .from("stock_reservations")
-        .update({ status: "released" })
-        .eq("user_id", token.id)
-        .eq("status", "pending")
+    const parsed = cancelSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid request" }, { status: 400 })
     }
+
+    // Frees this session's stock, or all of the user's holds if no ID was sent.
+    // Also closes the Stripe page so it can't be paid after the stock is freed.
+    await closeUserReservations(token.id as string, parsed.data.session_id ?? undefined)
 
     return NextResponse.json({ success: true })
   } catch (err) {

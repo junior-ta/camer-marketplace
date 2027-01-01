@@ -3,9 +3,12 @@
 import { useState, useEffect } from "react"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { toast } from "sonner"
 import { formatAddress, type ShippingAddress } from "@/lib/shipping"
-import { Package, Truck, CheckCircle, XCircle, Clock } from "lucide-react"
+import { Package, Truck } from "lucide-react"
+import { STATUS_CONFIG } from "@/components/orderStatusConfig"
+import { STATUS_TRANSITIONS } from "@/lib/orderStatus"
 
 interface OrderProduct { id: string; name: string; images: string[] }
 interface OrderItem { id: string; quantity: number; unit_price: number; products: OrderProduct }
@@ -20,27 +23,8 @@ interface Order {
   order_items: OrderItem[]
 }
 
-// Status config — colors, icons, labels
-const STATUS_CONFIG: Record<string, {
-  bg: string; color: string; label: string;
-  icon: React.ComponentType<{ size: number; color: string }>
-}> = {
-  pending:   { bg: "#fff8e1", color: "#92600a", label: "Pending",   icon: Clock },
-  paid:      { bg: "#e8f5ee", color: "#006b35", label: "Paid",      icon: CheckCircle },
-  shipped:   { bg: "#e8f0fe", color: "#1a56db", label: "Shipped",   icon: Truck },
-  cancelled: { bg: "#fde8e8", color: "#ba1a1a", label: "Cancelled", icon: XCircle },
-}
-
-// Available next statuses for each current status
-const NEXT_STATUSES: Record<string, string[]> = {
-  pending:   ["paid", "cancelled"],
-  paid:      ["shipped", "cancelled"],
-  shipped:   [],
-  cancelled: [],
-}
-
 export default function AdminOrdersPage() {
-  const { data: session } = useSession()
+  const { status: authStatus } = useSession()
   const router = useRouter()
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -49,7 +33,9 @@ export default function AdminOrdersPage() {
   const [authChecking, setAuthChecking] = useState(true)
 
   useEffect(() => {
-    if (!session) {
+    // Wait for the session, or refreshing this page would log the admin out of it
+    if (authStatus === "loading") return
+    if (authStatus === "unauthenticated") {
       router.push("/login")
       return
     }
@@ -74,7 +60,7 @@ export default function AdminOrdersPage() {
         setLoading(false)
         setAuthChecking(false)
       })
-  }, [session, router])
+  }, [authStatus, router])
 
   // Show nothing while checking auth — prevents flash of content
   if (authChecking) return null
@@ -184,10 +170,14 @@ export default function AdminOrdersPage() {
             {orders.map((order) => {
               const config = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending
               const StatusIcon = config.icon
-              const nextStatuses = NEXT_STATUSES[order.status] ?? []
+              const nextStatuses = STATUS_TRANSITIONS[order.status] ?? []
 
               return (
-                <div key={order.id} style={{
+                <div key={order.id}
+                  // The whole card opens the order; the order number is the keyboard link
+                  onClick={() => router.push(`/admin/orders/${order.id}`)}
+                  style={{
+                  cursor: "pointer",
                   backgroundColor: "#fff",
                   borderRadius: 16,
                   padding: "20px 24px",
@@ -210,7 +200,13 @@ export default function AdminOrdersPage() {
                       </div>
                       <div>
                         <p style={{ fontSize: 14, fontWeight: 700, color: "#1a1c1c" }}>
-                          #{order.id.slice(0, 8).toUpperCase()}
+                          <Link
+                            href={`/admin/orders/${order.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ color: "#006b35", textDecoration: "underline", textUnderlineOffset: 3 }}
+                          >
+                            #{order.id.slice(0, 8).toUpperCase()}
+                          </Link>
                         </p>
                         <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 2 }}>
                           {new Date(order.created_at).toLocaleDateString("en-US", {
@@ -292,7 +288,10 @@ export default function AdminOrdersPage() {
                             return (
                               <button
                                 key={nextStatus}
-                                onClick={() => handleStatusUpdate(order.id, nextStatus)}
+                                onClick={(e) => {
+                                  e.stopPropagation() // don't open the order
+                                  handleStatusUpdate(order.id, nextStatus)
+                                }}
                                 disabled={updating === order.id}
                                 style={{
                                   padding: "8px 16px",

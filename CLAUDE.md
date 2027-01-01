@@ -31,8 +31,8 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - `proxy.ts` protects only `/cart`, `/checkout`, `/orders`. `/admin` is not covered: the page redirects client-side, and the real protection is `isAdmin(req)` in each admin API route.
 - The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart.
 - The homepage keeps its filters (`search`, `category`, `maxPrice`) in sync with the URL in both directions; take care with its effects.
-- Order status transitions are defined twice: `STATUS_TRANSITIONS` in `app/api/admin/orders/[id]/route.ts` and `NEXT_STATUSES` in `app/admin/orders/page.tsx`. Keep them in step. Cancelling an order does not restock items or refund the payment.
-- The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/`, run by hand in the SQL Editor.
+- Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
+- The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/` (git-ignored and kept local on purpose, like `docs/`; never commit either), run by hand in the SQL Editor.
 
 ## Project structure
 - `proxy.ts` (root): rate limiting + route protection (Next 16 rename of middleware)
@@ -40,7 +40,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - `lib/`: `supabase.ts` (`supabase` anon, `supabaseAdmin` service role), `auth.ts`, `admin.ts` (`isAdmin(req)`), `env.ts`
 - `components/`: Navbar, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
 - `app/layout.tsx`: SessionProvider > CartProvider > Navbar + children + sonner Toaster
-- Pages: `/`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, plus `not-found`, `error`, `global-error`
+- Pages: `/`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), plus `not-found`, `error`, `global-error`
 - API: `auth/[...nextauth]`, `auth/register`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/check`, `admin/upload`
 
 ## Critical gotchas
@@ -72,12 +72,14 @@ Tables: `users, categories, products, cart_items, orders, order_items, contact_m
 - Storage bucket `product-images`: public read, service-role writes.
 
 ## Checkout flow
-1. `/checkout` → `POST /api/checkout`: auth, read cart from DB, release the user's stale pending reservations, `reserve_stock_atomic` (30-min expiry), create Stripe session with DB prices; metadata has user_id, reservation id, cart items; `cancel_url` carries `?session_id={CHECKOUT_SESSION_ID}`.
+1. `/checkout` → `POST /api/checkout`: auth, read cart from DB, close the user's earlier reservations and expired ones on the same products, `reserve_stock_atomic` (12-min hold, `RESERVATION_MINUTES`; refusal returns 409 with an `unavailable` list), create Stripe session with DB prices; metadata has user_id, reservation id, cart items; `cancel_url` carries `?session_id={CHECKOUT_SESSION_ID}`.
 2. Cancel → `/checkout/cancel` calls `/api/checkout/cancel` to release the reservation.
 3. Webhook `checkout.session.completed`: create order + order_items, confirm reservation, `decrement_stock_atomic`, clear cart. `checkout.session.expired`: release reservation.
 4. Admin moves orders through statuses via `PATCH /api/admin/orders/[id]` (transition rules enforced).
 
 Shipping and tax: one flat rate per order, set in `lib/shipping.ts` and shared by the API and UI. `products.shipping_options` is no longer used. Stripe collects a US address and Stripe Tax adds sales tax (needs setup in the Stripe dashboard, or session creation fails). The webhook saves name, address, shipping and tax on `orders` (columns from `supabase/001_order_shipping_and_tax.sql`) after inserting the order, and logs SHIPPING ALERT if that fails.
+
+Reservations (`lib/reservations.ts`): Stripe pages stay payable for at least 30 minutes, longer than our hold. Always free stock through these helpers, which expire the Stripe session first; setting `status = 'released'` directly can let two people buy the same last item. Cleanup is the pg_cron job in `supabase/002_schedule_reservation_cleanup.sql`, which waits 20 minutes past expiry for this reason. Do not schedule `release_expired_reservations()`.
 
 ## Security layers
 Security headers + CSP; rate limiting in `proxy.ts`; route protection (`/cart`, `/checkout`, `/orders`); Zod validation; bcrypt; RLS; parameterized Supabase queries; server-side pricing and stock; verified Stripe webhooks; admin allowlist.
@@ -95,7 +97,9 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - Docker production build: add `output: "standalone"`, fix compose port.
 - Deploy (e.g. Vercel), smoke test, register production Stripe webhook, switch to live keys.
 - In-memory rate limiter isn't serverless-safe → Upstash Redis.
-- Schedule `release_expired_reservations()` (pg_cron).
+- No product admin page: products are added in Supabase (`admin/upload` has no UI).
+- Registration does not verify email ownership, and admin rights depend only on the email, so admin emails must be registered before launch.
+- `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
 - Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.
 - Stubs: "Forgot password", footer links.
 - Migrate `<img>` to `next/image`; fix the setState-in-effect lint error in Navbar.

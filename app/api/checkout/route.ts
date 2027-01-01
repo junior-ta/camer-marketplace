@@ -8,6 +8,12 @@ import {
   SHIPPING_MIN_DAYS,
   SHIPPING_MAX_DAYS,
 } from "@/lib/shipping"
+import { RESERVATION_MINUTES } from "@/lib/reservation-config"
+import {
+  closeExpiredReservations,
+  closeUserReservations,
+  findUnavailableItems,
+} from "@/lib/reservations"
 
 // Initialize Stripe with the secret key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -72,24 +78,21 @@ export async function POST(req: NextRequest) {
     })
 
 
-    // ── Release any stale pending reservations for this user ───────
-    // A user can only have one active checkout at a time.
-    // If they abandoned a previous checkout, this releases that stock.
-    await supabaseAdmin
-      .from("stock_reservations")
-      .update({ status: "released" })
-      .eq("user_id", token.id)
-      .eq("status", "pending")    
-
+    // ── Free stock that should no longer be held ──────────────────
+    // 1. This user's earlier checkout (only one can be active at a time)
+    // 2. Anyone's hold on these products that ran out of time
+    // Both also close the matching Stripe page so it can't be paid later.
+    await closeUserReservations(token.id as string)
+    await closeExpiredReservations(items.map((i) => i.product_id))
 
     // ── Reserve stock atomically before creating Stripe session ──
         // This prevents overselling in the time between add-to-cart and checkout
         
-    // Stripe sessions expire after 30 minutes — match that window
-    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString()
+    // Short hold, so one shopper can't lock up a product for long
+    const expiresAt = new Date(Date.now() + RESERVATION_MINUTES * 60_000).toISOString()
     const tempSessionId = `temp_${token.id}_${Date.now()}`
 
-    const { data: reservationResult } = await supabaseAdmin.rpc(
+    const { data: reservationResult, error: reservationError } = await supabaseAdmin.rpc(
       "reserve_stock_atomic",
       {
         p_session_id: tempSessionId,
@@ -102,14 +105,17 @@ export async function POST(req: NextRequest) {
       }
     )
 
-    // If reservation failed, stock is not available
+    // A database error is not the same as "out of stock"
+    if (reservationError) throw reservationError
+
+    // Not enough stock: tell the shopper exactly which products and how many
     if (!reservationResult?.success) {
       return NextResponse.json(
         {
-          error: reservationResult?.error ??
-            "Some items are no longer available in the requested quantity"
+          error: "Some items are no longer available in the quantity you want",
+          unavailable: await findUnavailableItems(items),
         },
-        { status: 400 }
+        { status: 409 }
       )
     }
 
@@ -170,12 +176,13 @@ export async function POST(req: NextRequest) {
         },
         success_url: `${process.env.NEXTAUTH_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.NEXTAUTH_URL}/checkout/cancel?session_id={CHECKOUT_SESSION_ID}`,
-        // Stripe session also expires in 30 min
+        // 30 min is the shortest Stripe allows. Our own hold is shorter, and
+        // closeExpiredReservations closes this page before reselling the stock.
         expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       })
     } catch (stripeError) {
       // No Stripe session means no payment, so free the reserved stock now
-      // instead of holding it for 30 minutes
+      // instead of waiting for the hold to run out
       await supabaseAdmin
         .from("stock_reservations")
         .update({ status: "released" })
