@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
+import ProductImage from "@/components/ProductImage"
 import { ArrowLeft, ExternalLink } from "lucide-react"
 import { Skeleton } from "@/components/Skeleton"
 import { STATUS_CONFIG } from "@/components/orderStatusConfig"
@@ -281,13 +282,7 @@ export default function AdminOrderDetailPage() {
                   width: 56, height: 56, borderRadius: 12, overflow: "hidden",
                   backgroundColor: "#f3f3f4", flexShrink: 0,
                 }}>
-                  {item.products?.images?.[0] && (
-                    <img
-                      src={item.products.images[0]}
-                      alt=""
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                  )}
+                  <ProductImage src={item.products?.images?.[0]} alt={""} sizes="56px" />
                 </div>
                 <div style={{ flexGrow: 1, minWidth: 0 }}>
                   <p style={{ fontSize: 14, fontWeight: 700, color: "#1a1c1c" }}>

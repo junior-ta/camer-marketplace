@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 import { supabaseAdmin } from "@/lib/supabase"
+import { refreshCatalog } from "@/lib/catalog"
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -157,6 +158,9 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       stockError.message
     )
   }
+
+  // The shop pages should show the new stock right away
+  refreshCatalog()
 
   // ── 4. Clear cart ──────────────────────────────────────────
   await supabaseAdmin

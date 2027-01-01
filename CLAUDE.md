@@ -27,17 +27,19 @@ E-commerce site selling imported African products to customers in the USA. Plann
 NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXTAUTH_SECRET, NEXTAUTH_URL (must match dev port 3002), STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_EMAILS (comma-separated).
 
 ## Architecture
-- Pages are mostly client components that fetch from `app/api/*`; the browser does not query Supabase directly. Public catalog routes use the anon `supabase` client (RLS applies); all other data routes use `supabaseAdmin`, which bypasses RLS, so each of those routes must do its own auth and ownership check (`.eq("user_id", token.id)`).
+- The homepage and product pages are server components (`app/page.tsx`, `app/products/[id]/page.tsx`) that read from `lib/catalog.ts` and pass data to `components/HomePage.tsx` and `components/ProductDetail.tsx`. Other pages are client components that fetch from `app/api/*`. The browser never queries Supabase directly. Catalog reads use the anon `supabase` client (RLS applies); all other data routes use `supabaseAdmin`, which bypasses RLS, so each of those routes must do its own auth and ownership check (`.eq("user_id", token.id)`).
+- Catalog data is cached for 60 seconds. Call `refreshCatalog()` in any server code that changes products, prices, stock or categories, or the shop shows old data. Cart and checkout must read live data, never `lib/catalog.ts`.
+- Show product photos with `components/ProductImage.tsx`. Only photos in our own storage bucket are displayed (also enforced in `next.config.ts` and the CSP); others show "No image".
 - `proxy.ts` protects only `/cart`, `/checkout`, `/orders`. `/admin` is not covered: the page redirects client-side, and the real protection is `isAdmin(req)` in each admin API route.
 - The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart.
-- The homepage keeps its filters (`search`, `category`, `maxPrice`) in sync with the URL in both directions; take care with its effects.
+- The homepage filters (`search`, `category`, `maxPrice`, `pages`) live in the URL. The component only changes the URL and the server sends the results.
 - Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
 - The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/` (git-ignored and kept local on purpose, like `docs/`; never commit either), run by hand in the SQL Editor.
 - Product admin: validation is shared in `lib/productInput.ts`. Stock only changes through `/stock` as a +/- amount with a compare-and-swap update, never through the edit form, so a sale is not overwritten. New photos must come from our storage bucket and are resized in the browser. Products are hidden (`is_active`), not deleted, because past orders use their details.
 
 ## Project structure
 - `proxy.ts` (root): rate limiting + route protection (Next 16 rename of middleware)
-- `next.config.ts`: security headers (CSP, HSTS, X-Frame-Options, etc.), image remotePatterns (`**.supabase.co`, `images.unsplash.com`)
+- `next.config.ts`: security headers (CSP, HSTS, X-Frame-Options, etc.), image remotePatterns (our storage bucket only)
 - `lib/`: `supabase.ts` (`supabase` anon, `supabaseAdmin` service role), `auth.ts`, `admin.ts` (`isAdmin(req)`), `env.ts`
 - `components/`: Navbar, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
 - `app/layout.tsx`: SessionProvider > CartProvider > Navbar + children + sonner Toaster
@@ -91,7 +93,6 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 
 ## Known issues (found 2027-01-01; remove when fixed)
 - `/api/checkout` stores the cart as JSON in one Stripe metadata value, which Stripe caps at 500 characters. At about 80 characters per line, carts with roughly 7+ different products will fail, after stock has been reserved.
-- The CSP in `next.config.ts` blocks resources the UI uses: Unsplash images (home, login, register) and the Google Fonts Inter stylesheet (`Navbar.tsx`).
 - The webhook ignores errors from the `order_items` insert, so a paid order could be saved without its items.
 - `npm run lint` has one error: set-state-in-effect in `components/Navbar.tsx`.
 
@@ -103,4 +104,4 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
 - Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.
 - Stubs: "Forgot password", footer links.
-- Migrate `<img>` to `next/image`; fix the setState-in-effect lint error in Navbar.
+- Fix the setState-in-effect lint error in Navbar.

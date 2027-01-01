@@ -31,10 +31,6 @@ export default function Navbar() {
 
   return (
     <>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap"
-        rel="stylesheet"
-      />
       <style>{`
         .nav-category {
           font-size: 13px;

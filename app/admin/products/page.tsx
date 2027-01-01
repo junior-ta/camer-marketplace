@@ -6,8 +6,9 @@ import { Plus } from "lucide-react"
 import AdminTabs from "@/components/admin/AdminTabs"
 import StockEditor from "@/components/admin/StockEditor"
 import { useAdminData } from "@/components/admin/useAdminData"
+import ProductImage from "@/components/ProductImage"
 import { Skeleton } from "@/components/Skeleton"
-import { PRODUCT_IMAGE_PREFIX } from "@/lib/productInput"
+import { PRODUCT_IMAGE_PREFIX } from "@/lib/productImages"
 
 interface AdminProduct {
   id: string
@@ -109,10 +110,7 @@ export default function AdminProductsPage() {
                   width: 60, height: 60, borderRadius: 12, overflow: "hidden",
                   backgroundColor: "#f3f3f4", flexShrink: 0,
                 }}>
-                  {p.images?.[0] && (
-                    <img src={p.images[0]} alt="" loading="lazy"
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  )}
+                  <ProductImage src={p.images?.[0]} alt={""} sizes="60px" />
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <Link href={`/admin/products/${p.id}`} style={{

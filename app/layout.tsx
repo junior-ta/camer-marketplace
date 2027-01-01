@@ -1,12 +1,13 @@
 import type { Metadata } from "next"
-import { Geist } from "next/font/google"
+import { Inter } from "next/font/google"
 import "./globals.css"
 import Navbar from "@/components/Navbar"
 import { Toaster } from "@/components/ui/sonner"
 import SessionProvider from "@/components/SessionProvider"
 import { CartProvider } from "@/components/CartContext"
 
-const geist = Geist({ subsets: ["latin"] })
+// Downloaded at build time and served from our own site
+const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
   title: "Camer-Market | Authentic Flavors of Africa",
@@ -20,7 +21,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={geist.className}>
+      <body className={inter.className}>
         <SessionProvider>
           <CartProvider>
             <Navbar />

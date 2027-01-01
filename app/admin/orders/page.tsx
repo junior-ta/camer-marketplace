@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
+import ProductImage from "@/components/ProductImage"
 import AdminTabs from "@/components/admin/AdminTabs"
 import { formatAddress, type ShippingAddress } from "@/lib/shipping"
 import { Package, Truck } from "lucide-react"
@@ -239,21 +240,7 @@ export default function AdminOrdersPage() {
                           overflow: "hidden", backgroundColor: "#f3f3f4",
                           border: "1px solid #f0f0f0",
                         }}>
-                          {item.products?.images?.[0] ? (
-                            <img
-                              src={item.products.images[0]}
-                              alt={item.products.name}
-                              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            />
-                          ) : (
-                            <div style={{
-                              width: "100%", height: "100%",
-                              display: "flex", alignItems: "center",
-                              justifyContent: "center", fontSize: 9, color: "#9ca3af",
-                            }}>
-                              No img
-                            </div>
-                          )}
+                          <ProductImage src={item.products?.images?.[0]} alt={item.products?.name ?? ""} sizes="44px" />
                         </div>
                       ))}
                       <span style={{ fontSize: 12, color: "#6b7280" }}>

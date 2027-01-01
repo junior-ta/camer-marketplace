@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Trash2, ShoppingBag, ArrowRight, Minus, Plus } from "lucide-react"
 import { useCart } from "@/components/CartContext"
+import ProductImage from "@/components/ProductImage"
 import { CartItemSkeleton, Skeleton } from "@/components/Skeleton"
 
 export default function CartPage() {
@@ -193,21 +194,7 @@ export default function CartPage() {
                     borderRadius: 12, overflow: "hidden",
                     backgroundColor: "#f3f3f4", flexShrink: 0,
                   }}>
-                    {item.products.images?.[0] ? (
-                      <img
-                        src={item.products.images[0]}
-                        alt={item.products.name}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                    ) : (
-                      <div style={{
-                        width: "100%", height: "100%",
-                        display: "flex", alignItems: "center",
-                        justifyContent: "center", color: "#9ca3af", fontSize: 11,
-                      }}>
-                        No image
-                      </div>
-                    )}
+                    <ProductImage src={item.products.images?.[0]} alt={item.products.name} sizes="88px" />
                   </div>
                 </Link>
 

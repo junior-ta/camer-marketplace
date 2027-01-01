@@ -2,18 +2,10 @@
 
 import Link from "next/link"
 import StockBadge from "./StockBadge"
+import ProductImage from "./ProductImage"
+import type { CatalogProduct } from "@/lib/catalog"
 
-interface Product {
-  id: string
-  name: string
-  slug: string
-  price: number
-  stock_qty: number
-  images: string[]
-  categories: { name: string; slug: string } | null
-}
-
-export default function ProductCard({ product }: { product: Product }) {
+export default function ProductCard({ product }: { product: CatalogProduct }) {
   return (
     <Link href={`/products/${product.id}`} style={{ textDecoration: "none", color: "inherit" }}>
       <div
@@ -44,27 +36,17 @@ export default function ProductCard({ product }: { product: Product }) {
           overflow: "hidden",
           backgroundColor: "#f3f3f4",
         }}>
-          {product.images?.[0] ? (
-            <img
-              src={product.images[0]}
+          <div
+            style={{ width: "100%", height: "100%", transition: "transform 0.5s" }}
+            onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.06)")}
+            onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+          >
+            <ProductImage
+              src={product.images?.[0]}
               alt={product.name}
-              style={{
-                width: "100%", height: "100%",
-                objectFit: "cover",
-                transition: "transform 0.5s",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.06)")}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
+              sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 320px"
             />
-          ) : (
-            <div style={{
-              width: "100%", height: "100%",
-              display: "flex", alignItems: "center",
-              justifyContent: "center", color: "#9ca3af", fontSize: 13,
-            }}>
-              No image
-            </div>
-          )}
+          </div>
 
           {/* Category pill */}
           {product.categories && (

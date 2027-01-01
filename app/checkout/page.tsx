@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCart } from "@/components/CartContext"
+import ProductImage from "@/components/ProductImage"
 import { toast } from "sonner"
 import { ArrowRight, ShieldCheck, Lock } from "lucide-react"
 import Link from "next/link"
@@ -192,13 +193,7 @@ export default function CheckoutPage() {
                     borderRadius: 12, overflow: "hidden",
                     backgroundColor: "#f3f3f4", flexShrink: 0,
                   }}>
-                    {item.products.images?.[0] && (
-                      <img
-                        src={item.products.images[0]}
-                        alt={item.products.name}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                    )}
+                    <ProductImage src={item.products.images?.[0]} alt={item.products.name} sizes="72px" />
                   </div>
 
                   {/* Product info */}

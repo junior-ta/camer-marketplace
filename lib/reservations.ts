@@ -78,16 +78,25 @@ export async function closeUserReservations(userId: string, sessionId?: string) 
   await Promise.all((data ?? []).map(closeReservation))
 }
 
-// Frees anyone's reservations that ran out of time and hold these products
-export async function closeExpiredReservations(productIds: string[]) {
+// Everyone's holds that ran out of time but are not released yet.
+// Separate from closing them, so checkout can look them up early.
+export async function getExpiredReservations() {
   const { data, error } = await supabaseAdmin
     .from("stock_reservations")
     .select("id, stripe_session_id, items")
     .eq("status", "pending")
     .lte("expires_at", new Date().toISOString())
   if (error) throw error
+  return data ?? []
+}
 
-  const overlapping = (data ?? []).filter((r) =>
+// Frees the ones that hold these products. Others are left alone, because
+// those shoppers can still finish paying while nobody else wants the item.
+export async function closeExpiredReservations(
+  expired: Awaited<ReturnType<typeof getExpiredReservations>>,
+  productIds: string[]
+) {
+  const overlapping = expired.filter((r) =>
     (r.items as ReservedItem[]).some((i) => productIds.includes(i.product_id))
   )
   await Promise.all(overlapping.map(closeReservation))

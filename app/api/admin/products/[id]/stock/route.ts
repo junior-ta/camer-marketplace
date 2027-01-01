@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
 import { isAdmin } from "@/lib/admin"
 import { z } from "zod"
+import { refreshCatalog } from "@/lib/catalog"
 
 const stockSchema = z.object({
   change: z
@@ -56,7 +57,10 @@ export async function POST(
         .eq("stock_qty", product.stock_qty)
         .select("stock_qty")
       if (error) throw error
-      if (updated.length > 0) return NextResponse.json({ stock_qty: next })
+      if (updated.length > 0) {
+        refreshCatalog() // show it in the shop right away
+        return NextResponse.json({ stock_qty: next })
+      }
     }
 
     return NextResponse.json(

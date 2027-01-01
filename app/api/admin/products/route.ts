@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
 import { isAdmin } from "@/lib/admin"
 import { z } from "zod"
-import { productSchema, PRODUCT_IMAGE_PREFIX } from "@/lib/productInput"
+import { productSchema } from "@/lib/productInput"
+import { PRODUCT_IMAGE_PREFIX } from "@/lib/productImages"
+import { refreshCatalog } from "@/lib/catalog"
 
 // New products also get a starting stock. Later changes go through
 // /api/admin/products/[id]/stock so they can't overwrite a sale.
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest) {
       .from("products").insert(parsed.data).select("id").single()
     if (error) throw error
 
+    refreshCatalog() // show it in the shop right away
     return NextResponse.json(data, { status: 201 })
   } catch (err) {
     console.error("POST /api/admin/products error:", err)

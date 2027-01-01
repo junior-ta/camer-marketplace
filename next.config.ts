@@ -1,17 +1,21 @@
 import type { NextConfig } from "next";
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+
 const nextConfig: NextConfig = {
   images: {
+    // Only our own product photos may be resized, so nobody can use this site
+    // to process other images
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "**.supabase.co", // covers storage.supabase.co
-      },
-      {
-      protocol: "https",
-      hostname: "images.unsplash.com", 
+        hostname: supabaseUrl ? new URL(supabaseUrl).hostname : "**.supabase.co",
+        pathname: "/storage/v1/object/public/product_images/**",
       },
     ],
+    // Uploaded photos never change (each gets a new name), so keep the
+    // resized versions for 31 days
+    minimumCacheTTL: 60 * 60 * 24 * 31,
   },
   async headers() {
     return [

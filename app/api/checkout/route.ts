@@ -12,6 +12,7 @@ import { RESERVATION_MINUTES } from "@/lib/reservation-config"
 import {
   closeExpiredReservations,
   closeUserReservations,
+  getExpiredReservations,
   findUnavailableItems,
 } from "@/lib/reservations"
 
@@ -30,8 +31,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorised" }, { status: 401 })
     }
 
-    // Fetch the user's cart items with product details from the server
-    const { data: cartItems, error: cartError } = await supabaseAdmin
+    // These three don't depend on each other, so run them at the same time:
+    // 1. Read the cart with live prices
+    // 2. Free the stock held by this user's earlier checkout
+    // 3. Look up holds that ran out of time
+    const [{ data: cartItems, error: cartError }, , expired] = await Promise.all([
+      supabaseAdmin
       .from("cart_items")
       .select(`
         id,
@@ -40,7 +45,10 @@ export async function POST(req: NextRequest) {
           id, name, price, stock_qty, images, is_active
         )
       `)
-      .eq("user_id", token.id)
+      .eq("user_id", token.id),
+      closeUserReservations(token.id as string),
+      getExpiredReservations(),
+    ])
 
     if (cartError) throw cartError
 
@@ -80,12 +88,9 @@ export async function POST(req: NextRequest) {
     })
 
 
-    // ── Free stock that should no longer be held ──────────────────
-    // 1. This user's earlier checkout (only one can be active at a time)
-    // 2. Anyone's hold on these products that ran out of time
-    // Both also close the matching Stripe page so it can't be paid later.
-    await closeUserReservations(token.id as string)
-    await closeExpiredReservations(items.map((i) => i.product_id))
+    // ── Free expired holds on these products ──────────────────────
+    // Also closes the matching Stripe page so it can't be paid later.
+    await closeExpiredReservations(expired, items.map((i) => i.product_id))
 
     // Products an admin has hidden can't be bought, even from an older cart
     if (items.some((i) => !i.is_active)) {

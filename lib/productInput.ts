@@ -1,12 +1,5 @@
 import { z } from "zod"
 
-// Supabase Storage bucket for product photos
-export const PRODUCT_IMAGE_BUCKET = "product_images"
-
-// Every photo uploaded through the admin page has a URL starting with this
-export const PRODUCT_IMAGE_PREFIX =
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/`
-
 export const MAX_PRODUCT_IMAGES = 8
 
 // ── Validation for the product form (used by create and edit) ──

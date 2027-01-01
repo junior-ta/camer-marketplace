@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { Package, ChevronRight, ShoppingBag } from "lucide-react"
 import { Skeleton, OrderCardSkeleton } from "@/components/Skeleton"
+import ProductImage from "@/components/ProductImage"
 
 // ── Types ──────────────────────────────────────────────────────
 interface OrderProduct {
@@ -235,21 +236,7 @@ export default function OrdersPage() {
                       backgroundColor: "#f3f3f4", flexShrink: 0,
                       border: "1px solid #f0f0f0",
                     }}>
-                      {item.products?.images?.[0] ? (
-                        <img
-                          src={item.products.images[0]}
-                          alt={item.products.name}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      ) : (
-                        <div style={{
-                          width: "100%", height: "100%",
-                          display: "flex", alignItems: "center",
-                          justifyContent: "center", fontSize: 10, color: "#9ca3af",
-                        }}>
-                          No img
-                        </div>
-                      )}
+                      <ProductImage src={item.products?.images?.[0]} alt={item.products?.name ?? ""} sizes="80px" />
                     </div>
                   ))}
 

@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
 import { isAdmin } from "@/lib/admin"
 import { z } from "zod"
-import { productSchema, PRODUCT_IMAGE_PREFIX } from "@/lib/productInput"
+import { productSchema } from "@/lib/productInput"
+import { PRODUCT_IMAGE_PREFIX } from "@/lib/productImages"
+import { refreshCatalog } from "@/lib/catalog"
 
 type Context = { params: Promise<{ id: string }> }
 const isUuid = (id: string) => z.string().uuid().safeParse(id).success
@@ -71,6 +73,7 @@ export async function PATCH(req: NextRequest, { params }: Context) {
 
     const { error } = await supabaseAdmin.from("products").update(parsed.data).eq("id", id)
     if (error) throw error
+    refreshCatalog() // show it in the shop right away
     return NextResponse.json({ success: true })
   } catch (err) {
     console.error("PATCH /api/admin/products/[id] error:", err)

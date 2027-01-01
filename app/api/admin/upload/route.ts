@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
 import { isAdmin } from "@/lib/admin"
-import { PRODUCT_IMAGE_BUCKET } from "@/lib/productInput"
+import { PRODUCT_IMAGE_BUCKET } from "@/lib/productImages"
 
 // Secure server-side image upload to Supabase Storage.
 export async function POST(req: NextRequest) {

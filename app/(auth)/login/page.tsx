@@ -340,38 +340,6 @@ function LoginPageInner() {
               </div>
 
               {/* Decorative images */}
-              <div
-                style={{
-                  marginTop: 40,
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 24,
-                  opacity: 0.4,
-                  filter: "grayscale(1)",
-                  transition: "all 0.7s",
-                }}
-                onMouseEnter={(e) => {
-                  const el = e.currentTarget as HTMLDivElement
-                  el.style.opacity = "1"
-                  el.style.filter = "grayscale(0)"
-                }}
-                onMouseLeave={(e) => {
-                  const el = e.currentTarget as HTMLDivElement
-                  el.style.opacity = "0.4"
-                  el.style.filter = "grayscale(1)"
-                }}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?w=400"
-                  alt="Colourful African spices"
-                  style={{ borderRadius: 8, height: 120, width: "100%", objectFit: "cover" }}
-                />
-                <img
-                  src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400"
-                  alt="African marketplace"
-                  style={{ borderRadius: 8, height: 120, width: "100%", objectFit: "cover", marginTop: 24 }}
-                />
-              </div>
             </div>
           </main>
 
