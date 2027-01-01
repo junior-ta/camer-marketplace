@@ -3,10 +3,13 @@
 import { useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
+import Image from "next/image"
 import Link from "next/link"
 import ProductCard from "@/components/ProductCard"
 import ProductImage from "@/components/ProductImage"
 import { PRODUCT_IMAGE_PREFIX } from "@/lib/productImages"
+import { SHIPPING_FLAT_RATE, SHIPPING_MIN_DAYS, SHIPPING_MAX_DAYS } from "@/lib/shipping"
+import heroPhoto from "@/public/hero.jpg"
 import type { CatalogProduct, Category, ProductFilters } from "@/lib/catalog"
 
 const ANY_PRICE = 500 // top of the price slider
@@ -68,233 +71,75 @@ export default function HomePage({ categories, products, total, filters, pages }
     timer.current = setTimeout(() => apply(changes), 300)
   }
 
+  function scrollToShop() {
+    document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" })
+  }
+
+  // A category with nothing in it yet, rather than a search without results
+  const emptyCategory = selectedCategory !== "" && !filters.search && filters.maxPrice === ANY_PRICE
+
   return (
-    <div style={{ backgroundColor: "#f9f9f9", minHeight: "100vh", fontFamily: "Inter, sans-serif" }}>
+    <div style={{ backgroundColor: "#fffaf1", minHeight: "100vh", fontFamily: "Inter, sans-serif" }}>
 
       {/* ── HERO ─────────────────────────────────────────── */}
-      <section style={{ padding: "0 40px 0", maxWidth: 1440, margin: "0 auto" }} className="page-padding">
-        <div style={{
-          position: "relative",
-          borderRadius: 20,
-          overflow: "hidden",
-          minHeight: 480,
-          display: "flex",
-          alignItems: "center",
-          background: "linear-gradient(135deg, #001a0c 0%, #003d1f 50%, #006b35 100%)",
-        }}>
-          <div style={{
-            position: "absolute", inset: 0,
-            background: "linear-gradient(90deg, rgba(0,20,10,0.95) 0%, rgba(0,40,20,0.7) 50%, transparent 100%)",
-          }} />
-
-          {/* Hero content */}
-          <div style={{ position: "relative", zIndex: 10, padding: "80px 72px", maxWidth: 680 }}>
-            <span style={{
-              display: "inline-block",
-              padding: "4px 14px",
-              borderRadius: 9999,
-              backgroundColor: "rgba(140,249,169,0.15)",
-              color: "#8cf9a9",
-              fontSize: 11,
-              fontWeight: 700,
-              textTransform: "uppercase",
-              letterSpacing: "0.12em",
-              marginBottom: 24,
-              border: "1px solid rgba(140,249,169,0.3)",
-            }}>
-              New Collection 2025
-            </span>
-
-            <h1 style={{
-              fontSize: "clamp(40px, 5vw, 68px)",
-              fontWeight: 900,
-              letterSpacing: "-0.04em",
-              lineHeight: 1.05,
-              color: "#ffffff",
-              marginBottom: 24,
-            }}>
-              Taste the{" "}
-              <span style={{
-                fontStyle: "italic",
-                background: "linear-gradient(135deg, #70dc8f, #8cf9a9)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-              }}>
-                Heart
-              </span>
-              {" "}of Africa.
-            </h1>
-
-            <p style={{
-              fontSize: 17,
-              color: "rgba(255,255,255,0.7)",
-              lineHeight: 1.7,
-              marginBottom: 40,
-              maxWidth: 460,
-            }}>
-              Shop our curated selection of authentic products imported straight from the motherland. Delivered to your door.
-            </p>
-
-            <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-              <button
-                onClick={() => document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" })}
-                style={{
-                  padding: "14px 32px",
-                  borderRadius: 9999,
-                  background: "linear-gradient(135deg, #006b35, #008744)",
-                  color: "#fff",
-                  fontWeight: 700,
-                  fontSize: 14,
-                  border: "none",
-                  cursor: "pointer",
-                  boxShadow: "0 4px 20px rgba(0,107,53,0.4)",
-                  transition: "transform 0.2s, opacity 0.2s",
-                  fontFamily: "Inter, sans-serif",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.03)")}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-              >
-                Shop Now
-              </button>
-              <Link href="/contact" style={{
-                padding: "14px 32px",
-                borderRadius: 9999,
-                backgroundColor: "rgba(255,255,255,0.1)",
-                color: "#fff",
-                fontWeight: 600,
-                fontSize: 14,
-                textDecoration: "none",
-                border: "1px solid rgba(255,255,255,0.2)",
-                transition: "background 0.2s",
-                backdropFilter: "blur(4px)",
-              }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.18)")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "rgba(255,255,255,0.1)")}
-              >
-                Contact Us
-              </Link>
-            </div>
+      <section className="hero">
+        <div className="hero-text">
+          <h1 className="display-font" style={{ fontSize: "clamp(38px, 4.6vw, 62px)", lineHeight: 1.12 }}>
+            The African market, at your door.
+          </h1>
+          <p style={{ fontSize: 18, lineHeight: 1.65, color: "rgba(255,247,233,0.85)", margin: "24px 0 36px", maxWidth: 440 }}>
+            The drinks, snacks, seasonings and styles you grew up with, delivered anywhere in the USA.
+          </p>
+          <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "center" }}>
+            <button className="btn-amber" onClick={scrollToShop}>Shop now</button>
+            <Link href="/contact" style={{ fontSize: 15, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 6 }}>
+              Contact us
+            </Link>
           </div>
-
-          {/* Stats */}
-          <div className="hero-stats" 
-          style={{
-            position: "absolute",
-            bottom: 32,
-            right: 48,
-            display: "flex",
-            gap: 40,
-            zIndex: 10,
-          }}>
-            {[
-              { num: "18+", label: "Products" },
-              { num: "9", label: "Categories" },
-              { num: "100%", label: "Authentic" },
-            ].map((s) => (
-              <div key={s.label} style={{ textAlign: "center" }}>
-                <div style={{ fontSize: 28, fontWeight: 900, color: "#fff", letterSpacing: "-0.04em" }}>{s.num}</div>
-                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.5)", textTransform: "uppercase", letterSpacing: "0.1em" }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
+        </div>
+        <div className="hero-photo">
+          <Image
+            src={heroPhoto}
+            alt="A woman choosing wax print fabrics at a market stall"
+            fill preload placeholder="blur"
+            sizes="(max-width: 900px) 100vw, 58vw"
+            style={{ objectFit: "cover" }}
+          />
         </div>
       </section>
 
+      {/* Same price and times as checkout, from lib/shipping.ts */}
+      <p style={{ backgroundColor: "#f6a429", color: "#2a1a08", textAlign: "center", fontSize: 14, fontWeight: 600, padding: "12px 16px" }}>
+        Flat ${SHIPPING_FLAT_RATE.toFixed(2)} shipping on every order. Delivered in {SHIPPING_MIN_DAYS} to {SHIPPING_MAX_DAYS} business days.
+      </p>
+
       {/* ── CATEGORIES ───────────────────────────────────── */}
-      <section style={{ padding: "64px 40px", maxWidth: 1440, margin: "0 auto" }} className="page-padding">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 40 }}>
-          <div>
-            <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", color: "#1a1c1c" }}>
-              Curated Categories
-            </h2>
-            <p style={{ fontSize: 14, color: "#6b7280", marginTop: 4 }}>
-              Explore our hand-selected world of African delicacies.
-            </p>
-          </div>
+      <section style={{ padding: "72px 40px", maxWidth: 1440, margin: "0 auto" }} className="page-padding">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, marginBottom: 28 }}>
+          <h2 className="display-font" style={{ fontSize: 30, color: "#123d28" }}>Shop by category</h2>
           <button
-            onClick={() => apply({ category: "" })}
+            onClick={() => { apply({ category: "" }); scrollToShop() }}
             style={{
-              fontSize: 13, fontWeight: 600, color: "#006b35",
-              background: "none", border: "none", cursor: "pointer",
-              fontFamily: "Inter, sans-serif",
+              fontSize: 14, fontWeight: 600, color: "#006b35", whiteSpace: "nowrap",
+              background: "none", border: "none", cursor: "pointer", fontFamily: "inherit",
             }}
           >
-            View all →
+            View all
           </button>
         </div>
 
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
-          gap: 24,
-        }}>
-          {/* All category */}
-          <button
-            onClick={() => apply({ category: "" })}
-            style={{
-              display: "flex", flexDirection: "column", alignItems: "center",
-              gap: 12, background: "none", border: "none", cursor: "pointer",
-              fontFamily: "Inter, sans-serif",
-            }}
-          >
-            <div style={{
-              width: 88, height: 88, borderRadius: "50%",
-              overflow: "hidden", backgroundColor: "#e8f5ee",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              border: selectedCategory === "" ? "2px solid #006b35" : "2px solid transparent",
-              transition: "transform 0.2s, border 0.2s",
-              boxShadow: "0 2px 12px rgba(0,33,12,0.08)",
-            }}
-              onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.06)")}
-              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-            >
-              <span style={{ fontSize: 28 }}>🛍️</span>
-            </div>
-            <span style={{
-              fontSize: 12, fontWeight: 700, color: selectedCategory === "" ? "#006b35" : "#1a1c1c",
-              transition: "color 0.2s",
-            }}>All</span>
-          </button>
-
+        <div className="category-tiles">
           {categories.map((cat) => (
             <button
               key={cat.slug}
-              onClick={() => apply({ category: cat.slug === selectedCategory ? "" : cat.slug })}
-              style={{
-                display: "flex", flexDirection: "column", alignItems: "center",
-                gap: 12, background: "none", border: "none", cursor: "pointer",
-                fontFamily: "Inter, sans-serif",
-              }}
+              className="category-tile"
+              aria-pressed={selectedCategory === cat.slug}
+              onClick={() => { apply({ category: cat.slug }); scrollToShop() }}
             >
-              <div style={{
-                width: 88, height: 88, borderRadius: "50%", overflow: "hidden",
-                border: selectedCategory === cat.slug ? "2px solid #006b35" : "2px solid transparent",
-                transition: "transform 0.2s, border 0.2s",
-                boxShadow: "0 2px 12px rgba(0,33,12,0.08)",
-              }}
-                onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.06)")}
-                onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-              >
-                {cat.image_url?.startsWith(PRODUCT_IMAGE_PREFIX) ? (
-                  <ProductImage src={cat.image_url} alt="" sizes="88px" />
-                ) : (
-                  <span aria-hidden="true" style={{
-                    width: "100%", height: "100%", display: "flex",
-                    alignItems: "center", justifyContent: "center",
-                    backgroundColor: "#e8f5ee", color: "#006b35",
-                    fontSize: 28, fontWeight: 800,
-                  }}>
-                    {cat.name[0]}
-                  </span>
-                )}
-              </div>
-              <span style={{
-                fontSize: 12, fontWeight: 700,
-                color: selectedCategory === cat.slug ? "#006b35" : "#1a1c1c",
-                transition: "color 0.2s", textAlign: "center",
-              }}>
-                {cat.name}
-              </span>
+              {cat.image_url?.startsWith(PRODUCT_IMAGE_PREFIX) && (
+                <ProductImage src={cat.image_url} alt="" sizes="(max-width: 600px) 50vw, (max-width: 1024px) 25vw, 200px" />
+              )}
+              <span className="label">{cat.name}</span>
             </button>
           ))}
         </div>
@@ -311,7 +156,7 @@ export default function HomePage({ categories, products, total, filters, pages }
           alignItems: "flex-start", marginBottom: 32, flexWrap: "wrap", gap: 16,
         }}>
           <div>
-            <h2 style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.03em", color: "#1a1c1c" }}>
+            <h2 className="display-font" style={{ fontSize: 30, color: "#123d28" }}>
               {selectedCategory
                 ? categories.find((c) => c.slug === selectedCategory)?.name ?? "Products"
                 : "All Products"}
@@ -400,9 +245,12 @@ export default function HomePage({ categories, products, total, filters, pages }
             textAlign: "center", padding: "80px 0",
             color: "#6b7280",
           }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
-            <p style={{ fontSize: 18, fontWeight: 600, color: "#1a1c1c" }}>No products found</p>
-            <p style={{ fontSize: 14, marginTop: 8 }}>Try adjusting your search or filters</p>
+            <p style={{ fontSize: 18, fontWeight: 600, color: "#1a1c1c" }}>
+              {emptyCategory ? "New items are coming soon" : "No products found"}
+            </p>
+            <p style={{ fontSize: 14, marginTop: 8 }}>
+              {emptyCategory ? "We are still stocking this category. Please check back later." : "Try adjusting your search or filters"}
+            </p>
           </div>
         ) : (
           <div style={{
@@ -437,137 +285,30 @@ export default function HomePage({ categories, products, total, filters, pages }
         )}
       </section>
 
-      {/* ── BANNER (visitors only: logged-in users already have an account) ── */}
+      {/* ── SIGN UP (visitors only: logged-in users already have an account) ── */}
       {authStatus === "unauthenticated" && (
-      <section style={{
-        margin: "0 40px 80px",
-        maxWidth: 1360,
-        marginLeft: "auto",
-        marginRight: "auto",
-      }}>
-        <div style={{
-          borderRadius: 20,
-          background: "linear-gradient(135deg, #006b35 0%, #008744 100%)",
-          padding: "60px 72px",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 32,
-          position: "relative",
-          overflow: "hidden",
-        }}>
+        <section className="page-padding" style={{ backgroundColor: "#ffe9c2", padding: "64px 40px" }}>
           <div style={{
-            position: "absolute", right: -40, top: -40,
-            width: 300, height: 300, borderRadius: "50%",
-            backgroundColor: "rgba(255,255,255,0.05)",
-          }} />
-          <div style={{
-            position: "absolute", right: 80, bottom: -60,
-            width: 200, height: 200, borderRadius: "50%",
-            backgroundColor: "rgba(255,255,255,0.05)",
-          }} />
-          <div style={{ zIndex: 1 }}>
-            <h2 style={{
-              fontSize: 36, fontWeight: 900,
-              letterSpacing: "-0.04em", color: "#fff",
-              marginBottom: 8,
-            }}>
-              Join the Flavor Revolution
-            </h2>
-            <p style={{ fontSize: 15, color: "rgba(255,255,255,0.75)", maxWidth: 400 }}>
-              Exclusive products, early access to new arrivals, and the stories behind the sourcing.
-            </p>
-          </div>
-          <Link href="/register" style={{
-            padding: "16px 40px",
-            borderRadius: 9999,
-            backgroundColor: "#fff",
-            color: "#006b35",
-            fontWeight: 800,
-            fontSize: 15,
-            textDecoration: "none",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-            whiteSpace: "nowrap",
-            zIndex: 1,
-            transition: "transform 0.2s",
-          }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.03)")}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-          >
-            Create Account →
-          </Link>
-        </div>
-      </section>
-      )}
-
-      {/* ── FOOTER ───────────────────────────────────────── */}
-      <footer style={{
-        backgroundColor: "#f0f2f0",
-        borderTop: "1px solid #e0e4e0",
-        padding: "60px 40px 32px",
-        fontFamily: "Inter, sans-serif",
-      }}>
-        <div className="footer-grid" 
-        style={{
-          maxWidth: 1440, margin: "0 auto",
-          display: "grid",
-          gridTemplateColumns: "2fr 1fr 1fr 1fr",
-          gap: 48, marginBottom: 48,
-        }}>
-          <div>
-            <p style={{ fontSize: 18, fontWeight: 900, fontStyle: "italic", color: "#1a3d2b", marginBottom: 12, letterSpacing: "-0.04em" }}>
-              Camer-Market
-            </p>
-            <p style={{ fontSize: 12, color: "#6b7280", lineHeight: 1.7, textTransform: "uppercase", letterSpacing: "0.08em", maxWidth: 220 }}>
-              Curating authentic African flavors for the modern palate.
-            </p>
-          </div>
-          {[
-            { title: "Shop", links: ["All Products", "New Arrivals", "Best Sellers"] },
-            { title: "Company", links: ["Sustainability", "Privacy", "Terms of Service"] },
-            { title: "Support", links: ["Help Center", "Shipping Policy", "Contact Us"] },
-          ].map((col) => (
-            <div key={col.title}>
-              <h5 style={{
-                fontSize: 11, fontWeight: 800,
-                textTransform: "uppercase", letterSpacing: "0.12em",
-                color: "#1a3d2b", marginBottom: 20,
-              }}>
-                {col.title}
-              </h5>
-              <ul style={{ listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                {col.links.map((link) => (
-                  <li key={link}>
-                    <a href="#" style={{
-                      fontSize: 12, textTransform: "uppercase",
-                      letterSpacing: "0.08em", color: "#6b7280",
-                      textDecoration: "underline",
-                      textDecorationColor: "rgba(0,107,53,0.2)",
-                      textUnderlineOffset: 4,
-                      transition: "color 0.2s",
-                    }}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = "#006b35")}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = "#6b7280")}
-                    >
-                      {link}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            maxWidth: 1360, margin: "0 auto", display: "flex", flexWrap: "wrap",
+            justifyContent: "space-between", alignItems: "center", gap: 28,
+          }}>
+            <div>
+              <h2 className="display-font" style={{ fontSize: 30, color: "#123d28", marginBottom: 8 }}>
+                Create your account
+              </h2>
+              <p style={{ fontSize: 16, color: "#4a3a30" }}>
+                Save your cart, check out and follow your orders in one place.
+              </p>
             </div>
-          ))}
-        </div>
-        <div style={{
-          maxWidth: 1440, margin: "0 auto",
-          borderTop: "1px solid #e0e4e0", paddingTop: 24,
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-        }}>
-          <p style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#9ca3af" }}>
-            © 2025 Camer-Market. Authentic Flavors of Africa.
-          </p>
-        </div>
-      </footer>
+            <Link href="/register" style={{
+              padding: "15px 34px", borderRadius: 9999, backgroundColor: "#123d28",
+              color: "#fff", fontWeight: 700, fontSize: 15,
+            }}>
+              Create account
+            </Link>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

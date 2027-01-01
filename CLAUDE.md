@@ -31,8 +31,11 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - Catalog data is cached for 60 seconds. Call `refreshCatalog()` in any server code that changes products, prices, stock or categories, or the shop shows old data. Cart and checkout must read live data, never `lib/catalog.ts`.
 - Show product photos with `components/ProductImage.tsx`. Only photos in our own storage bucket are displayed (also enforced in `next.config.ts` and the CSP); others show "No image".
 - `proxy.ts` protects only `/cart`, `/checkout`, `/orders`. `/admin` is not covered: the page redirects client-side, and the real protection is `isAdmin(req)` in each admin API route.
-- The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart.
+- The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart. Quantity changes and removals show at once and save in the background (rolled back if the server refuses); call `waitForSaves()` before anything that reads the cart from the DB, as checkout does.
 - The homepage filters (`search`, `category`, `maxPrice`, `pages`) live in the URL. The component only changes the URL and the server sends the results.
+- `app/layout.tsx` loads the categories and passes them to `Navbar` and `Footer`, so menus follow the `categories` table. Never hard-code category lists.
+- Policy pages (`/shipping-policy`, `/privacy`, `/terms`) use `components/PolicyPage.tsx`. Returns are a section of the terms. `/privacy` describes what the code does: update it when adding analytics, email or other services.
+- Some starter photos are CC BY-SA and must be credited: `lib/photoCredits.ts`, shown on `/terms`. Remove a line when its photo is replaced.
 - Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
 - The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/` (git-ignored and kept local on purpose, like `docs/`; never commit either), run by hand in the SQL Editor.
 - Product admin: validation is shared in `lib/productInput.ts`. Stock only changes through `/stock` as a +/- amount with a compare-and-swap update, never through the edit form, so a sale is not overwritten. New photos must come from our storage bucket and are resized in the browser. Products are hidden (`is_active`), not deleted, because past orders use their details.
@@ -41,9 +44,9 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - `proxy.ts` (root): rate limiting + route protection (Next 16 rename of middleware)
 - `next.config.ts`: security headers (CSP, HSTS, X-Frame-Options, etc.), image remotePatterns (our storage bucket only)
 - `lib/`: `supabase.ts` (`supabase` anon, `supabaseAdmin` service role), `auth.ts`, `admin.ts` (`isAdmin(req)`), `env.ts`
-- `components/`: Navbar, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
+- `components/`: Navbar, Footer, PolicyPage, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
 - `app/layout.tsx`: SessionProvider > CartProvider > Navbar + children + sonner Toaster
-- Pages: `/`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, plus `not-found`, `error`, `global-error`
+- Pages: `/`, `/shipping-policy`, `/privacy`, `/terms`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, plus `not-found`, `error`, `global-error`
 - API: `auth/[...nextauth]`, `auth/register`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/products`, `admin/products/[id]`, `admin/products/[id]/stock`, `admin/check`, `admin/upload`
 
 ## Critical gotchas
@@ -64,7 +67,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - Every route: try/catch, Zod-validate input first, identity from `getToken()` (never from request body), prices from DB (never from client).
 - Admin routes call `isAdmin(req)` (ADMIN_EMAILS).
 - Errors: inline on forms (login shows inline box); toasts via sonner (1s default set in `app/layout.tsx`; errors usually pass `duration: 2500`).
-- Styling: hand-written inline style objects, brand green editorial look (#006b35 / #008744, dark #1a3d2b, bg #f9f9f9, Inter, pill buttons, radius 16–20). Responsive classes in globals.css: `.detail-grid .cart-grid .checkout-grid .contact-grid .page-padding .footer-grid .hero-stats`.
+- Styling: hand-written inline style objects, forest green #123d28 (buttons, headings, footer), amber #f6a429 accents, link/price green #006b35, cream bg #fffaf1, Inter with Libre Baskerville for large headings (`.display-font`), pill buttons, radius 16–20. Responsive classes in globals.css: `.detail-grid .cart-grid .checkout-grid .contact-grid .page-padding .footer-grid .hero .category-tiles`.
 - Loading states use Skeleton components.
 - Annotate code with explanatory comments. Work one step at a time and explain what each change does.
 
@@ -103,5 +106,7 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - Registration does not verify email ownership, and admin rights depend only on the email, so admin emails must be registered before launch.
 - `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
 - Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.
-- Stubs: "Forgot password", footer links.
+- Stub: "Forgot password".
+- Starter catalog: prices are placeholders, and the photos for Djino, Nido, Maggi Cube, Anime Design Pants, Brazilian Wig and Killwinner are stand-ins, not the real product. Replace before launch.
+- Products have no size or color options, which clothing, shoes and wigs need.
 - Fix the setState-in-effect lint error in Navbar.

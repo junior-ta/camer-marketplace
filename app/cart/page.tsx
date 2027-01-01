@@ -22,10 +22,11 @@ export default function CartPage() {
       toast.error(`Only ${stockQty} in stock`, { duration: 2500 })
       return
     }
+    // The same toast id means quick clicks on one line show one error, not several
     try {
       await updateItem(cartItemId, newQty)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update", { duration: 2500 })
+      toast.error(err instanceof Error ? err.message : "Failed to update", { id: cartItemId, duration: 2500 })
     }
   }
 
@@ -35,7 +36,7 @@ export default function CartPage() {
       await removeItem(cartItemId)
       toast.success(`${productName} removed from cart`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to remove item", { duration: 2500 })
+      toast.error(err instanceof Error ? err.message : "Failed to remove item", { id: cartItemId, duration: 2500 })
     }
   }
 
@@ -58,7 +59,7 @@ export default function CartPage() {
         <Link href="/login" style={{
           padding: "12px 32px",
           borderRadius: 9999,
-          background: "linear-gradient(135deg, #006b35, #008744)",
+          background: "#123d28",
           color: "#fff",
           fontWeight: 700,
           fontSize: 14,
@@ -70,11 +71,11 @@ export default function CartPage() {
     )
   }
 
-  // Loading skeleton
-  if (loading) {
+  // Loading skeleton (only when there is nothing to show yet)
+  if (loading && items.length === 0) {
     return (
       <div style={{
-        backgroundColor: "#f9f9f9", minHeight: "100vh",
+        backgroundColor: "#fffaf1", minHeight: "100vh",
         fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
       }}>
         <div style={{ maxWidth: 1100, margin: "0 auto" }}>
@@ -130,7 +131,7 @@ export default function CartPage() {
         <Link href="/" style={{
           padding: "14px 32px",
           borderRadius: 9999,
-          background: "linear-gradient(135deg, #006b35, #008744)",
+          background: "#123d28",
           color: "#fff",
           fontWeight: 700,
           fontSize: 14,
@@ -145,7 +146,7 @@ export default function CartPage() {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9",
+      backgroundColor: "#fffaf1",
       minHeight: "100vh",
       fontFamily: "Inter, sans-serif",
       padding: "40px max(16px, 4vw) 80px",
@@ -156,7 +157,7 @@ export default function CartPage() {
         <div style={{ marginBottom: 40 }}>
           <h1 style={{
             fontSize: 36, fontWeight: 900,
-            letterSpacing: "-0.04em", color: "#1a3d2b",
+            letterSpacing: "-0.04em", color: "#123d28",
           }}>
             Your Cart
           </h1>
@@ -330,7 +331,7 @@ export default function CartPage() {
             boxShadow: "0 2px 16px rgba(0,33,12,0.06)",
             border: "1px solid #f0f0f0",
             position: "sticky",
-            top: 100,
+            top: 144,
           }}>
             <h2 style={{
               fontSize: 18, fontWeight: 800,
@@ -391,7 +392,7 @@ export default function CartPage() {
                 padding: "16px",
                 borderRadius: 9999,
                 border: "none",
-                background: "linear-gradient(135deg, #006b35, #008744)",
+                background: "#123d28",
                 color: "#fff",
                 fontWeight: 800,
                 fontSize: 15,

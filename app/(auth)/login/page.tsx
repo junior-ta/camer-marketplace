@@ -1,5 +1,6 @@
 "use client"
 
+import { POLICY_LINKS } from "@/components/Footer"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSearchParams } from "next/navigation"
@@ -109,7 +110,7 @@ function LoginPageInner() {
           * { box-sizing: border-box; margin: 0; padding: 0; }
           body { font-family: Inter, sans-serif; }
           .signature-texture {
-            background: linear-gradient(135deg, #006b35 0%, #008744 100%);
+            background: #123d28;
           }
           .input-field {
             width: 100%;
@@ -172,7 +173,7 @@ function LoginPageInner() {
                   fontWeight: 900,
                   fontStyle: "italic",
                   letterSpacing: "-0.05em",
-                  color: "#1a3d2b",
+                  color: "#123d28",
                   marginBottom: 6,
                 }}>
                   Camer-Market
@@ -355,24 +356,24 @@ function LoginPageInner() {
               alignItems: "center",
             }}>
               <div>
-                <p style={{ fontSize: 15, fontWeight: 700, color: "#1a3d2b", marginBottom: 6 }}>
+                <p style={{ fontSize: 15, fontWeight: 700, color: "#123d28", marginBottom: 6 }}>
                   Camer-Market
                 </p>
                 <p style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "#6b7280", lineHeight: 1.6 }}>
-                  © 2025 Camer-Market.<br />Bringing Africa to your door.
+                  © 2027 Camer-Market.<br />Bringing Africa to your door.
                 </p>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 32, justifyContent: "flex-end", alignItems: "center" }}>
-                {["Help Center", "Shipping Policy", "Privacy", "Terms of Service"].map((link) => (
-                  <a key={link} href="#" style={{
+                {POLICY_LINKS.map((link) => (
+                  <Link key={link.href} href={link.href} style={{
                     fontSize: 11,
                     textTransform: "uppercase",
                     letterSpacing: "0.1em",
                     color: "#6b7280",
                     textDecoration: "none",
                   }}>
-                    {link}
-                  </a>
+                    {link.label}
+                  </Link>
                 ))}
               </div>
             </div>

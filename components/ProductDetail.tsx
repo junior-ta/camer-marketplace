@@ -52,7 +52,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
 }
 
   return (
-    <div style={{ backgroundColor: "#f9f9f9", minHeight: "100vh", fontFamily: "Inter, sans-serif" }}>
+    <div style={{ backgroundColor: "#fffaf1", minHeight: "100vh", fontFamily: "Inter, sans-serif" }}>
       <main style={{ maxWidth: 1440, margin: "0 auto", padding: "40px 40px 80px" }}>
 
         {/* Breadcrumb */}
@@ -170,7 +170,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
               <h1 style={{
                 fontSize: "clamp(32px, 4vw, 52px)",
                 fontWeight: 900, letterSpacing: "-0.04em",
-                lineHeight: 1.05, color: "#1a3d2b", marginBottom: 16,
+                lineHeight: 1.05, color: "#123d28", marginBottom: 16,
               }}>
                 {product.name}
               </h1>
@@ -245,7 +245,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
                   border: "none",
                   background: product.stock_qty === 0
                     ? "#e8e8e8"
-                    : "linear-gradient(135deg, #006b35, #008744)",
+                    : "#123d28",
                   color: product.stock_qty === 0 ? "#9ca3af" : "#fff",
                   fontWeight: 800, fontSize: 15,
                   cursor: product.stock_qty === 0 ? "not-allowed" : "pointer",
@@ -354,7 +354,9 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
               </button>
               {shippingOpen && (
                 <p style={{ fontSize: 14, lineHeight: 1.8, color: "#4b5563" }}>
-                  We ship all orders within 1-2 business days. Standard shipping takes {SHIPPING_MIN_DAYS}-{SHIPPING_MAX_DAYS} business days. Returns accepted within 30 days of delivery for unopened items.
+                  We ship all orders within 1-2 business days. Standard shipping takes {SHIPPING_MIN_DAYS}-{SHIPPING_MAX_DAYS} business days. Returns accepted within 30 days of delivery for unopened items.{" "}
+                  <Link href="/shipping-policy" style={{ color: "#006b35", textDecoration: "underline" }}>Shipping policy</Link>{" and "}
+                  <Link href="/terms#returns" style={{ color: "#006b35", textDecoration: "underline" }}>return rules</Link>.
                 </p>
               )}
             </div>

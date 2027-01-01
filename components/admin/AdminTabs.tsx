@@ -12,7 +12,7 @@ export default function AdminTabs({ active }: { active: "orders" | "products" })
           style={{
             padding: "10px 20px", borderRadius: 9999,
             fontSize: 13, fontWeight: 700, textDecoration: "none",
-            backgroundColor: tab === active ? "#1a3d2b" : "#e8f5ee",
+            backgroundColor: tab === active ? "#123d28" : "#e8f5ee",
             color: tab === active ? "#fff" : "#006b35",
           }}
         >

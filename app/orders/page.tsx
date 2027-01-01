@@ -85,7 +85,7 @@ export default function OrdersPage() {
   if (loading) {
     return (
       <div style={{
-        backgroundColor: "#f9f9f9", minHeight: "100vh",
+        backgroundColor: "#fffaf1", minHeight: "100vh",
         fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
       }}>
         <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -129,7 +129,7 @@ export default function OrdersPage() {
         </div>
         <Link href="/" style={{
           padding: "14px 32px", borderRadius: 9999,
-          background: "linear-gradient(135deg, #006b35, #008744)",
+          background: "#123d28",
           color: "#fff", fontWeight: 700, fontSize: 14,
           textDecoration: "none",
           boxShadow: "0 4px 14px rgba(0,107,53,0.3)",
@@ -142,7 +142,7 @@ export default function OrdersPage() {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9", minHeight: "100vh",
+      backgroundColor: "#fffaf1", minHeight: "100vh",
       fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
     }}>
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -151,7 +151,7 @@ export default function OrdersPage() {
         <div style={{ marginBottom: 40 }}>
           <h1 style={{
             fontSize: 36, fontWeight: 900,
-            letterSpacing: "-0.04em", color: "#1a3d2b",
+            letterSpacing: "-0.04em", color: "#123d28",
           }}>
             My Orders
           </h1>

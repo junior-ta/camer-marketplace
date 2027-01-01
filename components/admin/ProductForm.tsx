@@ -130,7 +130,7 @@ export default function ProductForm({ product }: { product?: ProductRecord }) {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9", minHeight: "100vh",
+      backgroundColor: "#fffaf1", minHeight: "100vh",
       fontFamily: "Inter, sans-serif", padding: "40px max(16px, 4vw) 80px",
     }}>
       <form onSubmit={handleSubmit} style={{ maxWidth: 760, margin: "0 auto", display: "grid", gap: 24 }}>
@@ -141,7 +141,7 @@ export default function ProductForm({ product }: { product?: ProductRecord }) {
           }}>
             <ArrowLeft size={16} /> Back to products
           </Link>
-          <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-0.04em", color: "#1a3d2b" }}>
+          <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-0.04em", color: "#123d28" }}>
             {product ? "Edit product" : "Add a product"}
           </h1>
         </div>
@@ -159,7 +159,7 @@ export default function ProductForm({ product }: { product?: ProductRecord }) {
                   }} />
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     {i === 0 ? (
-                      <span style={{ ...smallButton, cursor: "default", color: "#1a3d2b" }}>Main photo</span>
+                      <span style={{ ...smallButton, cursor: "default", color: "#123d28" }}>Main photo</span>
                     ) : (
                       <button type="button" style={{ ...smallButton, color: "#006b35" }}
                         onClick={() => setImages((prev) => [url, ...prev.filter((u) => u !== url)])}>
@@ -285,7 +285,7 @@ export default function ProductForm({ product }: { product?: ProductRecord }) {
 
         <button type="submit" disabled={busy} style={{
           justifySelf: "start", padding: "16px 36px", borderRadius: 9999, border: "none",
-          background: "linear-gradient(135deg, #006b35, #008744)", color: "#fff",
+          background: "#123d28", color: "#fff",
           fontSize: 15, fontWeight: 800, fontFamily: "inherit",
           cursor: busy ? "not-allowed" : "pointer", opacity: busy ? 0.6 : 1,
         }}>

@@ -41,7 +41,7 @@ export default function AdminProductsPage() {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9", minHeight: "100vh",
+      backgroundColor: "#fffaf1", minHeight: "100vh",
       fontFamily: "Inter, sans-serif", padding: "40px max(16px, 4vw) 80px",
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
@@ -51,13 +51,13 @@ export default function AdminProductsPage() {
           display: "flex", justifyContent: "space-between", alignItems: "center",
           flexWrap: "wrap", gap: 16, marginBottom: 24,
         }}>
-          <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-0.04em", color: "#1a3d2b" }}>
+          <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-0.04em", color: "#123d28" }}>
             Products
           </h1>
           <Link href="/admin/products/new" style={{
             display: "inline-flex", alignItems: "center", gap: 8,
             padding: "14px 26px", borderRadius: 9999, textDecoration: "none",
-            background: "linear-gradient(135deg, #006b35, #008744)",
+            background: "#123d28",
             color: "#fff", fontSize: 14, fontWeight: 800,
           }}>
             <Plus size={18} /> Add product

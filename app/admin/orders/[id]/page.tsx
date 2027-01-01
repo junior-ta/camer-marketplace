@@ -141,7 +141,7 @@ export default function AdminOrderDetailPage() {
   }
 
   const pageStyle: React.CSSProperties = {
-    backgroundColor: "#f9f9f9", minHeight: "100vh",
+    backgroundColor: "#fffaf1", minHeight: "100vh",
     fontFamily: "Inter, sans-serif", padding: "40px max(16px, 4vw) 80px",
   }
 
@@ -224,7 +224,7 @@ export default function AdminOrderDetailPage() {
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
               <h1 style={{
                 fontSize: 32, fontWeight: 900,
-                letterSpacing: "-0.04em", color: "#1a3d2b",
+                letterSpacing: "-0.04em", color: "#123d28",
               }}>
                 Order #{orderNumber}
               </h1>

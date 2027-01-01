@@ -10,7 +10,7 @@ export default function NotFound() {
       justifyContent: "center",
       fontFamily: "Inter, sans-serif",
       padding: "40px 24px",
-      backgroundColor: "#f9f9f9",
+      backgroundColor: "#fffaf1",
     }}>
       {/* Big 404 */}
       <div style={{
@@ -29,7 +29,7 @@ export default function NotFound() {
         fontSize: 28,
         fontWeight: 800,
         letterSpacing: "-0.03em",
-        color: "#1a3d2b",
+        color: "#123d28",
         marginBottom: 12,
         textAlign: "center",
       }}>
@@ -51,7 +51,7 @@ export default function NotFound() {
         <Link href="/" style={{
           padding: "14px 32px",
           borderRadius: 9999,
-          background: "linear-gradient(135deg, #006b35, #008744)",
+          background: "#123d28",
           color: "#fff",
           fontWeight: 700,
           fontSize: 14,

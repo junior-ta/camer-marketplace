@@ -94,7 +94,7 @@ export default function ContactPage() {
       `}</style>
 
       <div style={{
-        backgroundColor: "#f9f9f9",
+        backgroundColor: "#fffaf1",
         minHeight: "100vh",
         fontFamily: "Inter, sans-serif",
         padding: "60px 40px 80px",
@@ -106,7 +106,7 @@ export default function ContactPage() {
             <h1 style={{
               fontSize: "clamp(36px, 5vw, 56px)",
               fontWeight: 900, letterSpacing: "-0.04em",
-              color: "#1a3d2b", marginBottom: 16,
+              color: "#123d28", marginBottom: 16,
             }}>
               Get in Touch
             </h1>
@@ -196,7 +196,7 @@ export default function ContactPage() {
                   </div>
                   <h2 style={{
                     fontSize: 22, fontWeight: 800,
-                    color: "#1a3d2b", letterSpacing: "-0.03em",
+                    color: "#123d28", letterSpacing: "-0.03em",
                   }}>
                     Message Sent!
                   </h2>
@@ -209,7 +209,7 @@ export default function ContactPage() {
                     style={{
                       marginTop: 8, padding: "12px 28px",
                       borderRadius: 9999,
-                      background: "linear-gradient(135deg, #006b35, #008744)",
+                      background: "#123d28",
                       color: "#fff", fontWeight: 700,
                       fontSize: 14, border: "none",
                       cursor: "pointer", fontFamily: "Inter, sans-serif",
@@ -327,7 +327,7 @@ export default function ContactPage() {
                         borderRadius: 9999, border: "none",
                         background: loading
                           ? "#e8e8e8"
-                          : "linear-gradient(135deg, #006b35, #008744)",
+                          : "#123d28",
                         color: loading ? "#9ca3af" : "#fff",
                         fontWeight: 700, fontSize: 15,
                         cursor: loading ? "not-allowed" : "pointer",

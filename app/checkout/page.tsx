@@ -14,7 +14,7 @@ import { RESERVATION_MINUTES, type UnavailableItem } from "@/lib/reservation-con
 export default function CheckoutPage() {
   const { data: session } = useSession()
   const router = useRouter()
-  const { items, subtotal, itemCount, updateItem, removeItem, refreshCart } = useCart()
+  const { items, subtotal, itemCount, updateItem, removeItem, refreshCart, waitForSaves } = useCart()
   const [loading, setLoading] = useState(false)
   // Products that sold out (or ran low) since they were added to the cart
   const [unavailable, setUnavailable] = useState<UnavailableItem[]>([])
@@ -56,6 +56,15 @@ export default function CheckoutPage() {
   async function handleCheckout() {
     setLoading(true)
     setUnavailable([])
+    // Checkout charges for the cart in the database, so the last quantity
+    // change must be saved before we start
+    try {
+      await waitForSaves()
+    } catch {
+      toast.error("Your last cart change could not be saved. Please check your cart.", { duration: 2500 })
+      setLoading(false)
+      return
+    }
     try {
       // Call our checkout API to create a Stripe session
       const res = await fetch("/api/checkout", {
@@ -88,7 +97,7 @@ export default function CheckoutPage() {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9",
+      backgroundColor: "#fffaf1",
       minHeight: "100vh",
       fontFamily: "Inter, sans-serif",
       padding: "40px 40px 80px",
@@ -99,7 +108,7 @@ export default function CheckoutPage() {
         <div style={{ marginBottom: 40 }}>
           <h1 style={{
             fontSize: 36, fontWeight: 900,
-            letterSpacing: "-0.04em", color: "#1a3d2b",
+            letterSpacing: "-0.04em", color: "#123d28",
           }}>
             Checkout
           </h1>
@@ -185,7 +194,7 @@ export default function CheckoutPage() {
                   display: "flex", gap: 16,
                   alignItems: "center",
                   paddingBottom: 20,
-                  borderBottom: "1px solid #f9f9f9",
+                  borderBottom: "1px solid #fffaf1",
                 }}>
                   {/* Product image */}
                   <div style={{
@@ -236,7 +245,7 @@ export default function CheckoutPage() {
             borderRadius: 20, padding: "28px",
             boxShadow: "0 2px 12px rgba(0,33,12,0.05)",
             border: "1px solid #f0f0f0",
-            position: "sticky", top: 100,
+            position: "sticky", top: 144,
           }}>
             <h2 style={{
               fontSize: 16, fontWeight: 800,
@@ -295,7 +304,7 @@ export default function CheckoutPage() {
                 border: "none",
                 background: loading
                   ? "#e8e8e8"
-                  : "linear-gradient(135deg, #006b35, #008744)",
+                  : "#123d28",
                 color: loading ? "#9ca3af" : "#fff",
                 fontWeight: 800, fontSize: 15,
                 cursor: loading ? "not-allowed" : "pointer",

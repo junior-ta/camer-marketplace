@@ -126,7 +126,7 @@ export default function AdminOrdersPage() {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9", minHeight: "100vh",
+      backgroundColor: "#fffaf1", minHeight: "100vh",
       fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
     }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
@@ -148,7 +148,7 @@ export default function AdminOrdersPage() {
           </div>
           <h1 style={{
             fontSize: 32, fontWeight: 900,
-            letterSpacing: "-0.04em", color: "#1a3d2b",
+            letterSpacing: "-0.04em", color: "#123d28",
           }}>
             Order Management
           </h1>

@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    // This project's own folder. Without it, Next.js finds the unrelated
+    // package-lock.json in the user folder and picks that as the root.
+    root: __dirname,
+  },
   images: {
     // Only our own product photos may be resized, so nobody can use this site
     // to process other images

@@ -145,7 +145,7 @@ export default function OrderDetailPage() {
   if (loading) {
     return (
       <div style={{
-        backgroundColor: "#f9f9f9", minHeight: "100vh",
+        backgroundColor: "#fffaf1", minHeight: "100vh",
         fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
       }}>
         <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -172,7 +172,7 @@ export default function OrderDetailPage() {
 
   return (
     <div style={{
-      backgroundColor: "#f9f9f9", minHeight: "100vh",
+      backgroundColor: "#fffaf1", minHeight: "100vh",
       fontFamily: "Inter, sans-serif", padding: "40px 40px 80px",
     }}>
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -195,7 +195,7 @@ export default function OrderDetailPage() {
           <div>
             <h1 style={{
               fontSize: 32, fontWeight: 900,
-              letterSpacing: "-0.04em", color: "#1a3d2b", marginBottom: 6,
+              letterSpacing: "-0.04em", color: "#123d28", marginBottom: 6,
             }}>
               Order #{order.id.slice(0, 8).toUpperCase()}
             </h1>
@@ -234,7 +234,7 @@ export default function OrderDetailPage() {
             {order.order_items.map((item) => (
               <div key={item.id} style={{
                 display: "flex", gap: 16, alignItems: "center",
-                paddingBottom: 20, borderBottom: "1px solid #f9f9f9",
+                paddingBottom: 20, borderBottom: "1px solid #fffaf1",
               }}>
                 {/* Product image */}
                 <Link href={`/products/${item.products?.id}`}>

@@ -11,7 +11,7 @@ export default function GlobalError({
       <body style={{
         margin: 0,
         fontFamily: "Inter, sans-serif",
-        backgroundColor: "#f9f9f9",
+        backgroundColor: "#fffaf1",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -25,7 +25,7 @@ export default function GlobalError({
           }}>
             500
           </div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, color: "#1a3d2b", marginBottom: 12 }}>
+          <h1 style={{ fontSize: 24, fontWeight: 800, color: "#123d28", marginBottom: 12 }}>
             Critical Error
           </h1>
           <p style={{ fontSize: 14, color: "#6b7280", marginBottom: 32 }}>
@@ -36,7 +36,7 @@ export default function GlobalError({
             style={{
               padding: "14px 32px",
               borderRadius: 9999,
-              background: "linear-gradient(135deg, #006b35, #008744)",
+              background: "#123d28",
               color: "#fff",
               fontWeight: 700,
               fontSize: 14,

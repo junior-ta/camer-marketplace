@@ -6,15 +6,15 @@ import { useRouter } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
 import { ShoppingCart, Search, Mail, User, Package, Tag, LogOut, Menu, X } from "lucide-react"
 import { useCart } from "@/components/CartContext"
+import type { Category } from "@/lib/catalog"
 
-export default function Navbar() {
+export default function Navbar({ categories }: { categories: Category[] }) {
   const { data: session } = useSession()
   const router = useRouter()
   const [isAdminUser, setIsAdminUser] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
-  const [categoriesOpen, setCategoriesOpen] = useState(false)
   const { itemCount } = useCart()
 
 
@@ -55,7 +55,7 @@ export default function Navbar() {
           background: none;
           border: none;
           cursor: pointer;
-          color: #1a3d2b;
+          color: #123d28;
           font-family: Inter, sans-serif;
           font-size: 11px;
           font-weight: 500;
@@ -84,7 +84,6 @@ export default function Navbar() {
         }
         .dropdown-item:hover { background-color: #f4f7f4; color: #006b35; }
         @media (max-width: 1024px) {
-          .desktop-categories { display: none !important; }
           .desktop-search { display: none !important; }
           .desktop-actions { display: none !important; }
           .mobile-toggle { display: flex !important; }
@@ -100,7 +99,7 @@ export default function Navbar() {
         top: 0,
         width: "100%",
         zIndex: 50,
-        backgroundColor: "rgba(255,255,255,0.85)",
+        backgroundColor: "rgba(255,255,255,0.96)",
         backdropFilter: "blur(20px)",
         boxShadow: "0 4px 24px rgba(0,33,12,0.06)",
         fontFamily: "Inter, sans-serif",
@@ -116,103 +115,18 @@ export default function Navbar() {
           gap: 32,
         }}>
 
-          {/* Logo + Categories */}
+          {/* Logo */}
           <div style={{ display: "flex", alignItems: "center", gap: 48, flexShrink: 0 }}>
             <Link href="/" style={{ textDecoration: "none" }}>
-              <span style={{
-                fontSize: 22,
-                fontWeight: 900,
-                fontStyle: "italic",
-                letterSpacing: "-0.05em",
-                color: "#1a3d2b",
+              <span className="display-font" style={{
+                fontSize: 23,
+                color: "#123d28",
                 whiteSpace: "nowrap",
               }}>
                 Camer-Market
               </span>
             </Link>
 
-            <div className="desktop-categories" style={{ display: "flex", alignItems: "center", gap: 32 }}>
-              <Link href="/" className="nav-category active">All</Link>
-              <Link href="/?category=drinks" className="nav-category">Drinks</Link>
-              <Link href="/?category=food" className="nav-category">Food</Link>
-
-              {/* Other Categories dropdown */}
-              <div
-                style={{ position: "relative" }}
-                onMouseEnter={() => setCategoriesOpen(true)}
-                onMouseLeave={() => setCategoriesOpen(false)}
-              >
-                <button
-                  className="nav-category"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontFamily: "Inter, sans-serif",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 4,
-                    padding: 0,
-                  }}
-                >
-                  Other Categories
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                    <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </button>
-
-                {categoriesOpen && (
-                  <div style={{
-                    position: "absolute",
-                    top: "calc(100% + 12px)",
-                    left: 0,
-                    width: 220,
-                    backgroundColor: "#fff",
-                    borderRadius: 12,
-                    border: "1px solid #e8e8e8",
-                    boxShadow: "0 8px 32px rgba(0,0,0,0.08)",
-                    zIndex: 50,
-                    overflow: "hidden",
-                    padding: "8px 0",
-                  }}>
-                    {[
-                      { label: "Electronics",   slug: "electronics"     },
-                      { label: "Clothing",      slug: "clothing"        },
-                      { label: "Beauty",        slug: "beauty"          },
-                      { label: "Home & Living", slug: "home-and-living" },
-                      { label: "Sports",        slug: "sports"          },
-                      { label: "Toys & Games",  slug: "toys-and-games"  },
-                      { label: "Books",         slug: "books"           },
-                    ].map((cat) => (
-                      <Link
-                        key={cat.slug}
-                        href={`/?category=${cat.slug}`}
-                        onClick={() => setCategoriesOpen(false)}
-                        style={{
-                          display: "block",
-                          padding: "10px 20px",
-                          fontSize: 13,
-                          color: "#1a1c1c",
-                          textDecoration: "none",
-                          transition: "background 0.15s",
-                          fontWeight: 500,
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f4f7f4"
-                          e.currentTarget.style.color = "#006b35"
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "transparent"
-                          e.currentTarget.style.color = "#1a1c1c"
-                        }}
-                      >
-                        {cat.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
 
           {/* Search */}
@@ -224,7 +138,7 @@ export default function Navbar() {
               backgroundColor: "#f3f3f4",
               borderRadius: 9999,
               padding: "8px 16px",
-              width: 280,
+              flex: "0 1 440px",
               gap: 8,
               transition: "box-shadow 0.2s",
             }}
@@ -239,7 +153,7 @@ export default function Navbar() {
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && searchQuery.trim()) {
-                  router.push(`/?search=${encodeURIComponent(searchQuery.trim())}`)
+                  router.push(`/?search=${encodeURIComponent(searchQuery.trim())}#shop`)
                 }
               }}
               style={{
@@ -282,7 +196,7 @@ export default function Navbar() {
               alignItems: "center",
               gap: 24,
               flexShrink: 0,
-              color: "#1a3d2b",
+              color: "#123d28",
             }}
           >
             {/* Contact */}
@@ -302,7 +216,7 @@ export default function Navbar() {
                     width: 28,
                     height: 28,
                     borderRadius: "50%",
-                    background: "linear-gradient(135deg, #006b35, #008744)",
+                    background: "#123d28",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -388,7 +302,7 @@ export default function Navbar() {
                   style={{
                     padding: "8px 20px",
                     borderRadius: 9999,
-                    background: "linear-gradient(135deg, #006b35, #008744)",
+                    background: "#123d28",
                     fontSize: 12,
                     fontWeight: 700,
                     color: "#fff",
@@ -412,7 +326,7 @@ export default function Navbar() {
               href="/cart"
               style={{
                 position: "relative",
-                color: "#1a3d2b",
+                color: "#123d28",
                 textDecoration: "none",
                 transition: "opacity 0.2s",
               }}
@@ -451,12 +365,20 @@ export default function Navbar() {
               background: "none",
               border: "none",
               cursor: "pointer",
-              color: "#1a3d2b",
+              color: "#123d28",
               padding: 4,
             }}
           >
             {mobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
+        </div>
+
+        {/* Categories, from the database (hidden on small screens, see globals.css) */}
+        <div className="category-bar">
+          <Link href="/#shop">All</Link>
+          {categories.map((cat) => (
+            <Link key={cat.slug} href={`/?category=${cat.slug}#shop`}>{cat.name}</Link>
+          ))}
         </div>
 
         {/* Mobile menu */}
@@ -490,7 +412,7 @@ export default function Navbar() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && searchQuery.trim()) {
                     setMobileOpen(false)
-                    router.push(`/?search=${encodeURIComponent(searchQuery.trim())}`)
+                    router.push(`/?search=${encodeURIComponent(searchQuery.trim())}#shop`)
                   }
                 }}
                 style={{
@@ -506,25 +428,14 @@ export default function Navbar() {
 
             {/* Mobile categories */}
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {[
-                { label: "All",           slug: ""               },
-                { label: "Drinks",        slug: "drinks"         },
-                { label: "Food",          slug: "food"           },
-                { label: "Electronics",   slug: "electronics"    },
-                { label: "Clothing",      slug: "clothing"       },
-                { label: "Beauty",        slug: "beauty"         },
-                { label: "Home & Living", slug: "home-and-living"},
-                { label: "Sports",        slug: "sports"         },
-                { label: "Toys & Games",  slug: "toys-and-games" },
-                { label: "Books",         slug: "books"          },
-              ].map((cat) => (
+              {[{ name: "All", slug: "" }, ...categories].map((cat) => (
                 <Link
-                  key={cat.label}
-                  href={cat.slug ? `/?category=${cat.slug}` : "/"}
+                  key={cat.slug}
+                  href={cat.slug ? `/?category=${cat.slug}#shop` : "/#shop"}
                   className="nav-category"
                   onClick={() => setMobileOpen(false)}
                 >
-                  {cat.label}
+                  {cat.name}
                 </Link>
               ))}
             </div>
@@ -590,7 +501,7 @@ export default function Navbar() {
       </nav>
 
       {/* Spacer */}
-      <div style={{ height: 80 }} />
+      <div className="nav-spacer" />
     </>
   )
 }
