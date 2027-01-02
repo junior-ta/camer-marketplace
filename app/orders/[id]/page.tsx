@@ -4,7 +4,8 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
-import { Package, ArrowLeft, Truck, CheckCircle, Clock, XCircle } from "lucide-react"
+import { ArrowIcon } from "@/components/Arrows"
+import { Package, Truck, CheckCircle, Clock, XCircle } from "lucide-react"
 import { Skeleton } from "@/components/Skeleton"
 import ProductImage from "@/components/ProductImage"
 import { formatAddress, type ShippingAddress } from "@/lib/shipping"
@@ -183,7 +184,7 @@ export default function OrderDetailPage() {
           fontSize: 13, fontWeight: 600, color: "#006b35",
           textDecoration: "none", marginBottom: 32,
         }}>
-          <ArrowLeft size={16} />
+          <ArrowIcon direction="left" size={18} />
           Back to Orders
         </Link>
 

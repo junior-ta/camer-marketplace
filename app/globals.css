@@ -302,22 +302,115 @@ a:focus-visible, button:focus-visible { outline: 3px solid #f6a429; outline-offs
   .hero-photo { order: -1; }
 }
 
-/* Category photo tiles */
-.category-tiles { --cols: 7; --gap: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
-.category-tile {
-  /* Equal widths per row. A last row that is not full is centered. */
-  width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.1px);
-  position: relative; aspect-ratio: 3 / 4; overflow: hidden; border: none; border-radius: 16px;
-  padding: 0; cursor: pointer; background: #123d28; font: inherit;
+/* The dot after "at your door" fades in and out */
+.blink-dot { animation: blink-dot 2.4s ease-in-out infinite; }
+@keyframes blink-dot { 50% { opacity: 0; } }
+
+/* Shipping text that slides from right to left. The track holds the text twice
+   over, so moving it by half its width loops without a jump. */
+.ticker { overflow: hidden; background: #f6a429; color: #2a1a08; font-size: 14px; font-weight: 600; padding: 12px 0; }
+.ticker-track { display: flex; width: max-content; animation: ticker 16s linear infinite; }
+/* Spaced so that at most two copies are on the screen at once (the text is about 475px) */
+.ticker-track span { width: max(50vw + 250px, 540px); white-space: nowrap; }
+.ticker:hover .ticker-track { animation-play-state: paused; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+/* Arrows (components/Arrows.tsx) */
+.arrow { flex-shrink: 0; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+:is(a, button):hover > .arrow-right { transform: translateX(4px); }
+:is(a, button):hover > .arrow-left { transform: translateX(-4px); }
+.round-btn {
+  width: 46px; height: 46px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid #d9d2c3; border-radius: 50%; background: #fff; color: #123d28;
+  cursor: pointer; transition: background 0.2s, color 0.2s;
 }
-.category-tile img { transition: transform 0.5s; }
-.category-tile:hover img { transform: scale(1.05); }
-.category-tile .label {
-  position: absolute; inset: auto 0 0 0; padding: 48px 14px 16px; text-align: left;
-  color: #fff; font-size: 16px; font-weight: 700;
+.round-btn:hover { background: #123d28; color: #fff; }
+
+/* Category carousel: cards sit on top of each other and are moved apart inline
+   (components/CategoryCarousel.tsx) */
+.depth-stage {
+  --card: 300px; --spread: 1;
+  position: relative; display: flex; justify-content: center;
+  height: calc(var(--card) * 4 / 3 + 72px); padding-top: 24px;
+  overflow: hidden; touch-action: pan-y;
+  /* The outer cards fade out instead of being cut off */
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+}
+.depth-card {
+  position: absolute; width: var(--card); aspect-ratio: 3 / 4; padding: 0; overflow: hidden;
+  border: none; border-radius: 22px; background: #123d28; font: inherit; cursor: pointer;
+  box-shadow: 0 18px 32px -12px rgba(30, 18, 8, 0.45);
+  transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1), filter 0.6s, opacity 0.6s;
+  -webkit-user-select: none; user-select: none;
+}
+.depth-card .label {
+  position: absolute; inset: auto 0 0 0; padding: 56px 20px 20px; text-align: left;
+  color: #fff; font-size: 20px; font-weight: 700;
   background: linear-gradient(to top, rgba(10, 36, 23, 0.88), transparent);
 }
-.category-tile[aria-pressed="true"] { box-shadow: 0 0 0 3px #fffaf1, 0 0 0 6px #f6a429; }
+.depth-card[aria-pressed="true"] { outline: 3px solid #f6a429; outline-offset: -3px; }
+
+/* Shop toolbar: search, filters, sort (components/ShopToolbar.tsx) */
+.tool-btn, .search-fold {
+  height: 42px; border: 1px solid #e4dccb; border-radius: 9999px; background: #fff; color: #123d28;
+}
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 16px;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+}
+.tool-btn:hover, .tool-btn[data-state="open"] { background: #f3ecdd; }
+.tool-count {
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #123d28; color: #fff;
+  font-size: 11px; display: inline-flex; align-items: center; justify-content: center;
+}
+.search-fold {
+  display: flex; align-items: center; width: 42px; padding-left: 11px; overflow: hidden; cursor: pointer;
+  transition: width 0.4s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.search-fold svg { flex-shrink: 0; }
+.search-fold input {
+  flex: 1; min-width: 0; margin: 0 14px 0 10px; border: none; outline: none; background: none;
+  font: inherit; font-size: 14px; color: #1a1c1c; opacity: 0; transition: opacity 0.25s;
+}
+.search-fold:hover, .search-fold:focus-within, .search-fold[data-filled="true"] { width: 250px; cursor: text; }
+.search-fold:focus-within { border-color: #123d28; }
+:is(.search-fold:hover, .search-fold:focus-within, .search-fold[data-filled="true"]) input { opacity: 1; }
+
+/* Menus that grow out of the button that opened them */
+.menu-pop, .menu-drop { background: #fff; }
+.menu-pop {
+  z-index: 60; border-radius: 16px; border: 1px solid #ece6d9;
+  box-shadow: 0 18px 48px -12px rgba(30, 18, 8, 0.28);
+  font-family: Inter, sans-serif;
+  transform-origin: var(--radix-popover-content-transform-origin, var(--radix-dropdown-menu-content-transform-origin));
+}
+.menu-pop[data-state="open"] { animation: menu-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.menu-pop[data-state="closed"] { animation: menu-out 0.14s ease-in forwards; }
+.menu-drop { transform-origin: top right; animation: menu-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.6); } }
+@keyframes menu-out { to { opacity: 0; transform: scale(0.8); } }
+.menu-item {
+  display: flex; justify-content: space-between; align-items: center; padding: 11px 12px;
+  border-radius: 10px; font-size: 14px; font-weight: 600; color: #1a1c1c; cursor: pointer; outline: none;
+}
+.menu-item[data-highlighted] { background: #f3ecdd; }
+.chip {
+  padding: 8px 13px; border-radius: 9999px; border: 1px solid #e4dccb; background: #fff; color: #1a1c1c;
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s;
+}
+.chip:hover { background: #f3ecdd; }
+.chip[aria-pressed="true"] { background: #123d28; border-color: #123d28; color: #fff; }
+.switch {
+  appearance: none; position: relative; width: 42px; height: 24px; border-radius: 12px;
+  background: #d3cbbb; cursor: pointer; transition: background 0.2s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: #fff; transition: transform 0.2s;
+}
+.switch:checked { background: #123d28; }
+.switch:checked::after { transform: translateX(18px); }
+.switch:focus-visible { outline: 3px solid #f6a429; outline-offset: 2px; }
 
 /* Shipping, privacy and terms pages */
 .policy { color: #3b2f2a; font-size: 16px; line-height: 1.75; }
@@ -331,12 +424,17 @@ a:focus-visible, button:focus-visible { outline: 3px solid #f6a429; outline-offs
   .category-bar { display: none; }
   .nav-spacer { height: 80px; }
   #shop, .policy h2 { scroll-margin-top: 96px; }
-  .category-tiles { --cols: 4; }
 }
 @media (max-width: 600px) {
-  .category-tiles { --cols: 2; --gap: 12px; }
-  .category-tile { aspect-ratio: 1; }
+  .depth-stage { --card: 58vw; --spread: 0.66; }
+  .ticker-track { animation-duration: 11s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .category-tile img { transition: none; }
+  /* For people who turned animations off: nothing slides or grows. The shipping
+     text stands still, once, and the carousel changes cards without moving them. */
+  .ticker-track, .menu-pop, .menu-drop { animation: none !important; }
+  .ticker-track { width: auto; justify-content: center; }
+  .ticker-track span { width: auto; padding: 0 16px; white-space: normal; text-align: center; }
+  .ticker-track span + span { display: none; }
+  .depth-card, .arrow, .search-fold { transition: none; }
 }

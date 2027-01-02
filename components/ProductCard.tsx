@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import StockBadge from "./StockBadge"
+import StockBadge, { LOW_STOCK } from "./StockBadge"
 import ProductImage from "./ProductImage"
 import type { CatalogProduct } from "@/lib/catalog"
 
@@ -103,15 +103,10 @@ export default function ProductCard({ product }: { product: CatalogProduct }) {
             </span>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-            <StockBadge qty={product.stock_qty} />
-            <span style={{
-              fontSize: 11, color: "#9ca3af",
-              textTransform: "uppercase", letterSpacing: "0.06em",
-            }}>
-              View →
-            </span>
-          </div>
+          {/* Only when it is running low. Sold out is shown on the photo. */}
+          {product.stock_qty > 0 && product.stock_qty <= LOW_STOCK && (
+            <div><StockBadge qty={product.stock_qty} /></div>
+          )}
         </div>
       </div>
     </Link>

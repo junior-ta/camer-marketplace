@@ -1,3 +1,6 @@
+// This many or fewer counts as low stock
+export const LOW_STOCK = 10
+
 interface StockBadgeProps {
   qty: number
 }
@@ -22,7 +25,7 @@ export default function StockBadge({ qty }: StockBadgeProps) {
     )
   }
 
-  if (qty <= 10) {
+  if (qty <= LOW_STOCK) {
     return (
       <span style={{
         display: "inline-flex",

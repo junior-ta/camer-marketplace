@@ -6,7 +6,8 @@ import { useParams, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import ProductImage from "@/components/ProductImage"
-import { ArrowLeft, ExternalLink } from "lucide-react"
+import { ArrowIcon } from "@/components/Arrows"
+import { ExternalLink } from "lucide-react"
 import { Skeleton } from "@/components/Skeleton"
 import { STATUS_CONFIG } from "@/components/orderStatusConfig"
 import { STATUS_TRANSITIONS } from "@/lib/orderStatus"
@@ -151,7 +152,7 @@ export default function AdminOrderDetailPage() {
       fontSize: 13, fontWeight: 600, color: "#006b35",
       textDecoration: "none", marginBottom: 28,
     }}>
-      <ArrowLeft size={16} />
+      <ArrowIcon direction="left" size={18} />
       Back to all orders
     </Link>
   )

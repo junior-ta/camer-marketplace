@@ -4,9 +4,10 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCart } from "@/components/CartContext"
+import { ArrowIcon } from "@/components/Arrows"
 import ProductImage from "@/components/ProductImage"
 import { toast } from "sonner"
-import { ArrowRight, ShieldCheck, Lock } from "lucide-react"
+import { ShieldCheck, Lock } from "lucide-react"
 import Link from "next/link"
 import { SHIPPING_FLAT_RATE } from "@/lib/shipping"
 import { RESERVATION_MINUTES, type UnavailableItem } from "@/lib/reservation-config"
@@ -235,7 +236,7 @@ export default function CheckoutPage() {
               gap: 6, fontSize: 13, fontWeight: 600,
               color: "#006b35", textDecoration: "none", marginTop: 8,
             }}>
-              ← Edit Cart
+              <ArrowIcon direction="left" size={18} /> Edit Cart
             </Link>
           </div>
 
@@ -323,7 +324,7 @@ export default function CheckoutPage() {
               onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
               {loading ? "Preparing checkout..." : "Pay with Stripe"}
-              {!loading && <ArrowRight size={18} />}
+              {!loading && <ArrowIcon direction="right" />}
             </button>
 
             {/* Security badges */}

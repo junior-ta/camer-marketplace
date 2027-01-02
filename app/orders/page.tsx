@@ -4,7 +4,8 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { Package, ChevronRight, ShoppingBag } from "lucide-react"
+import { ChevronIcon } from "@/components/Arrows"
+import { Package, ShoppingBag } from "lucide-react"
 import { Skeleton, OrderCardSkeleton } from "@/components/Skeleton"
 import ProductImage from "@/components/ProductImage"
 
@@ -223,7 +224,7 @@ export default function OrdersPage() {
                     }}>
                       ${order.total_amount.toFixed(2)}
                     </span>
-                    <ChevronRight size={18} color="#9ca3af" />
+                    <span style={{ color: "#6b7280", display: "flex" }}><ChevronIcon direction="right" size={20} /></span>
                   </div>
                 </div>
 

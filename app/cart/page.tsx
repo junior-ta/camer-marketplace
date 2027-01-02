@@ -5,8 +5,9 @@ import { SHIPPING_FLAT_RATE } from "@/lib/shipping"
 import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Trash2, ShoppingBag, ArrowRight, Minus, Plus } from "lucide-react"
+import { Trash2, ShoppingBag, Minus, Plus } from "lucide-react"
 import { useCart } from "@/components/CartContext"
+import { ArrowIcon } from "@/components/Arrows"
 import ProductImage from "@/components/ProductImage"
 import { CartItemSkeleton, Skeleton } from "@/components/Skeleton"
 
@@ -319,7 +320,7 @@ export default function CartPage() {
               color: "#006b35", textDecoration: "none",
               marginTop: 8,
             }}>
-              ← Continue Shopping
+              <ArrowIcon direction="left" size={18} /> Continue Shopping
             </Link>
           </div>
 
@@ -409,7 +410,7 @@ export default function CartPage() {
               onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
               Proceed to Checkout
-              <ArrowRight size={18} />
+              <ArrowIcon direction="right" />
             </button>
 
             {/* Security note */}

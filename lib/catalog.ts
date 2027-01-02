@@ -1,5 +1,6 @@
 import { revalidateTag, unstable_cache } from "next/cache"
 import { supabase } from "@/lib/supabase"
+import { ANY_MAX_PRICE, type ProductFilters, type SortValue } from "@/lib/productFilters"
 
 // ── Shop catalog (server only) ─────────────────────────────────
 // Pages read products from here and send them with the HTML. Results are
@@ -9,7 +10,6 @@ import { supabase } from "@/lib/supabase"
 
 const CATALOG_TAG = "catalog"
 export const PAGE_SIZE = 12
-export const PRICE_LIMIT = 500 // top of the price slider, meaning "any price"
 
 // Holds products that fit nowhere else. Admins can choose it, but shoppers never
 // see the category itself, only its products (under All and in search).
@@ -34,12 +34,6 @@ export interface CatalogProduct {
 
 export interface ProductDetails extends CatalogProduct {
   description: string | null
-}
-
-export interface ProductFilters {
-  search: string
-  category: string
-  maxPrice: number
 }
 
 // Removes the category label from products in the hidden category
@@ -67,16 +61,29 @@ export const getCategories = unstable_cache(
   { tags: [CATALOG_TAG], revalidate: 60 }
 )
 
+const SORT_COLUMNS: Record<SortValue, { column: string; ascending: boolean }> = {
+  "newest":     { column: "created_at", ascending: false },
+  "price-asc":  { column: "price",      ascending: true },
+  "price-desc": { column: "price",      ascending: false },
+  "name":       { column: "name",       ascending: true },
+}
+
 async function queryProducts(
-  search: string, categoryId: string | null, maxPrice: number, limit: number
+  { search, minPrice, maxPrice, inStock, sort }: Omit<ProductFilters, "category">,
+  categoryId: string | null,
+  limit: number
 ) {
+  const { column, ascending } = SORT_COLUMNS[sort]
   let query = supabase
     .from("products")
     .select("id, name, slug, price, stock_qty, images, categories(name, slug)", { count: "exact" })
     .eq("is_active", true)
-    .order("created_at", { ascending: false })
+    .order(column, { ascending })
+    .order("id") // products with the same price keep a fixed order
     .range(0, limit - 1)
-  if (maxPrice < PRICE_LIMIT) query = query.lte("price", maxPrice)
+  if (minPrice > 0) query = query.gte("price", minPrice)
+  if (maxPrice < ANY_MAX_PRICE) query = query.lte("price", maxPrice)
+  if (inStock) query = query.gt("stock_qty", 0)
   if (categoryId) query = query.eq("category_id", categoryId)
   if (search) query = query.ilike("name", `%${search}%`)
 
@@ -89,13 +96,11 @@ const cachedProducts = unstable_cache(queryProducts, ["products"], {
   tags: [CATALOG_TAG], revalidate: 60,
 })
 
-export async function getProducts(filters: ProductFilters, limit: number) {
-  const category = filters.category
-    ? (await getCategories()).find((c) => c.slug === filters.category)
-    : undefined
+export async function getProducts({ category: slug, ...filters }: ProductFilters, limit: number) {
+  const category = slug ? (await getCategories()).find((c) => c.slug === slug) : undefined
   // Searches are endless in variety, so remembering them would only waste space
   const run = filters.search ? queryProducts : cachedProducts
-  return run(filters.search, category?.id ?? null, filters.maxPrice, limit)
+  return run(filters, category?.id ?? null, limit)
 }
 
 // Returns null if the product does not exist or is hidden

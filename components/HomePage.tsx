@@ -6,13 +6,12 @@ import { useSession } from "next-auth/react"
 import Image from "next/image"
 import Link from "next/link"
 import ProductCard from "@/components/ProductCard"
-import ProductImage from "@/components/ProductImage"
-import { PRODUCT_IMAGE_PREFIX } from "@/lib/productImages"
+import CategoryCarousel from "@/components/CategoryCarousel"
+import ShopToolbar from "@/components/ShopToolbar"
+import { ANY_MAX_PRICE, NO_FILTERS, sameFilters, type ProductFilters } from "@/lib/productFilters"
 import { SHIPPING_FLAT_RATE, SHIPPING_MIN_DAYS, SHIPPING_MAX_DAYS } from "@/lib/shipping"
 import heroPhoto from "@/public/hero.jpg"
-import type { CatalogProduct, Category, ProductFilters } from "@/lib/catalog"
-
-const ANY_PRICE = 500 // top of the price slider
+import type { CatalogProduct, Category } from "@/lib/catalog"
 
 interface HomePageProps {
   categories: Category[]
@@ -22,9 +21,6 @@ interface HomePageProps {
   pages: number
 }
 
-const sameFilters = (a: ProductFilters, b: ProductFilters) =>
-  a.search === b.search && a.category === b.category && a.maxPrice === b.maxPrice
-
 // The URL holds the filters and the server sends matching products.
 // This component only changes the URL.
 export default function HomePage({ categories, products, total, filters, pages }: HomePageProps) {
@@ -32,9 +28,8 @@ export default function HomePage({ categories, products, total, filters, pages }
   const router = useRouter()
   const [loading, startTransition] = useTransition()
 
-  // What is in the search box and on the slider, which can be ahead of the URL
+  // What is in the search box, which can be ahead of the URL
   const [search, setSearch] = useState(filters.search)
-  const [maxPrice, setMaxPrice] = useState(filters.maxPrice)
   // The filters we last asked the server for
   const [requested, setRequested] = useState(filters)
   const selectedCategory = requested.category
@@ -47,19 +42,21 @@ export default function HomePage({ categories, products, total, filters, pages }
     if (!sameFilters(filters, requested)) {
       setRequested(filters)
       setSearch(filters.search)
-      setMaxPrice(filters.maxPrice)
     }
   }
 
   function apply(changes: Partial<ProductFilters>, pageCount = 1) {
     clearTimeout(timer.current)
-    const next = { search: search.trim(), category: selectedCategory, maxPrice, ...changes }
+    const next = { ...requested, search: search.trim(), ...changes }
     setRequested(next)
 
     const params = new URLSearchParams()
     if (next.search) params.set("search", next.search)
     if (next.category) params.set("category", next.category)
-    if (next.maxPrice < ANY_PRICE) params.set("maxPrice", String(next.maxPrice))
+    if (next.minPrice > 0) params.set("minPrice", String(next.minPrice))
+    if (next.maxPrice < ANY_MAX_PRICE) params.set("maxPrice", String(next.maxPrice))
+    if (next.inStock) params.set("inStock", "1")
+    if (next.sort !== NO_FILTERS.sort) params.set("sort", next.sort)
     if (pageCount > 1) params.set("pages", String(pageCount))
     const query = params.toString()
     startTransition(() => router.replace(query ? `/?${query}` : "/", { scroll: false }))
@@ -76,7 +73,12 @@ export default function HomePage({ categories, products, total, filters, pages }
   }
 
   // A category with nothing in it yet, rather than a search without results
-  const emptyCategory = selectedCategory !== "" && !filters.search && filters.maxPrice === ANY_PRICE
+  const emptyCategory = filters.category !== "" &&
+    sameFilters({ ...filters, category: "", sort: NO_FILTERS.sort }, NO_FILTERS)
+  // Sorting alone is not a filter, so it does not bring up "Clear filters"
+  const isFiltered = search !== "" || !sameFilters({ ...requested, sort: NO_FILTERS.sort }, NO_FILTERS)
+
+  const shippingText = `Flat $${SHIPPING_FLAT_RATE.toFixed(2)} shipping on every order. Delivered in ${SHIPPING_MIN_DAYS} to ${SHIPPING_MAX_DAYS} business days.`
 
   return (
     <div style={{ backgroundColor: "#fffaf1", minHeight: "100vh", fontFamily: "Inter, sans-serif" }}>
@@ -85,7 +87,7 @@ export default function HomePage({ categories, products, total, filters, pages }
       <section className="hero">
         <div className="hero-text">
           <h1 className="display-font" style={{ fontSize: "clamp(38px, 4.6vw, 62px)", lineHeight: 1.12 }}>
-            The African market, at your door.
+            The African market, at your door<span className="blink-dot">.</span>
           </h1>
           <p style={{ fontSize: 18, lineHeight: 1.65, color: "rgba(255,247,233,0.85)", margin: "24px 0 36px", maxWidth: 440 }}>
             The drinks, snacks, seasonings and styles you grew up with, delivered anywhere in the USA.
@@ -108,10 +110,14 @@ export default function HomePage({ categories, products, total, filters, pages }
         </div>
       </section>
 
-      {/* Same price and times as checkout, from lib/shipping.ts */}
-      <p style={{ backgroundColor: "#f6a429", color: "#2a1a08", textAlign: "center", fontSize: 14, fontWeight: 600, padding: "12px 16px" }}>
-        Flat ${SHIPPING_FLAT_RATE.toFixed(2)} shipping on every order. Delivered in {SHIPPING_MIN_DAYS} to {SHIPPING_MAX_DAYS} business days.
-      </p>
+      {/* Same price and times as checkout, from lib/shipping.ts. The text is repeated
+          so the loop has no gap; screen readers hear it once. */}
+      <div className="ticker">
+        <p className="sr-only">{shippingText}</p>
+        <div className="ticker-track" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, i) => <span key={i}>{shippingText}</span>)}
+        </div>
+      </div>
 
       {/* ── CATEGORIES ───────────────────────────────────── */}
       <section style={{ padding: "72px 40px", maxWidth: 1440, margin: "0 auto" }} className="page-padding">
@@ -128,21 +134,11 @@ export default function HomePage({ categories, products, total, filters, pages }
           </button>
         </div>
 
-        <div className="category-tiles">
-          {categories.map((cat) => (
-            <button
-              key={cat.slug}
-              className="category-tile"
-              aria-pressed={selectedCategory === cat.slug}
-              onClick={() => { apply({ category: cat.slug }); scrollToShop() }}
-            >
-              {cat.image_url?.startsWith(PRODUCT_IMAGE_PREFIX) && (
-                <ProductImage src={cat.image_url} alt="" sizes="(max-width: 600px) 50vw, (max-width: 1024px) 25vw, 200px" />
-              )}
-              <span className="label">{cat.name}</span>
-            </button>
-          ))}
-        </div>
+        <CategoryCarousel
+          categories={categories}
+          selected={selectedCategory}
+          onSelect={(slug) => { apply({ category: slug }); scrollToShop() }}
+        />
       </section>
 
       {/* ── SHOP GRID ─────────────────────────────────────── */}
@@ -166,76 +162,29 @@ export default function HomePage({ categories, products, total, filters, pages }
             </p>
           </div>
 
-          {/* Filters row */}
-          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {/* Search */}
-            <div style={{
-              display: "flex", alignItems: "center",
-              backgroundColor: "#fff", borderRadius: 9999,
-              padding: "8px 16px", gap: 8,
-              border: "1px solid #e8e8e8",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
-            }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-              </svg>
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value)
-                  applySoon({ search: e.target.value.trim() })
-                }}
-                style={{
-                  border: "none", outline: "none", fontSize: 13,
-                  color: "#1a1c1c", backgroundColor: "transparent",
-                  fontFamily: "Inter, sans-serif", width: 180,
-                }}
-              />
-            </div>
-
-            {/* Max price */}
-            <div style={{
-              display: "flex", alignItems: "center", gap: 10,
-              backgroundColor: "#fff", borderRadius: 9999,
-              padding: "8px 16px", border: "1px solid #e8e8e8",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
-            }}>
-              <span style={{ fontSize: 12, color: "#6b7280", whiteSpace: "nowrap" }}>
-                Max ${maxPrice}
-              </span>
-              <input
-                type="range"
-                min={0} max={500} step={10}
-                value={maxPrice}
-                onChange={(e) => {
-                  const price = parseInt(e.target.value)
-                  setMaxPrice(price)
-                  applySoon({ maxPrice: price })
-                }}
-                style={{ width: 80, accentColor: "#006b35" }}
-              />
-            </div>
-
-            {/* Clear filters */}
-            {(search || selectedCategory || maxPrice < 500) && (
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            {isFiltered && (
               <button
+                className="tool-btn"
+                style={{ color: "#ba1a1a" }}
                 onClick={() => {
                   setSearch("")
-                  setMaxPrice(ANY_PRICE)
-                  apply({ search: "", category: "", maxPrice: ANY_PRICE })
-                }}
-                style={{
-                  padding: "8px 16px", borderRadius: 9999,
-                  border: "1px solid #e8e8e8", backgroundColor: "#fff",
-                  fontSize: 12, fontWeight: 600, color: "#ba1a1a",
-                  cursor: "pointer", fontFamily: "Inter, sans-serif",
+                  apply({ ...NO_FILTERS, sort: requested.sort })
                 }}
               >
                 Clear filters
               </button>
             )}
+            <ShopToolbar
+              search={search}
+              filters={requested}
+              categories={categories}
+              onSearch={(text) => {
+                setSearch(text)
+                applySoon({ search: text.trim() })
+              }}
+              onChange={(changes) => apply(changes)}
+            />
           </div>
         </div>
 

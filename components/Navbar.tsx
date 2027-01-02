@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
 import { ShoppingCart, Search, Mail, User, Package, Tag, LogOut, Menu, X } from "lucide-react"
 import { useCart } from "@/components/CartContext"
+import { useCloseOutside } from "@/components/useCloseOutside"
 import type { Category } from "@/lib/catalog"
 
 export default function Navbar({ categories }: { categories: Category[] }) {
@@ -16,6 +17,12 @@ export default function Navbar({ categories }: { categories: Category[] }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const { itemCount } = useCart()
+
+  // Clicking anywhere else on the page closes the open menu
+  const accountRef = useRef<HTMLDivElement>(null)
+  const navRef = useRef<HTMLElement>(null)
+  useCloseOutside(accountRef, accountOpen, () => setAccountOpen(false))
+  useCloseOutside(navRef, mobileOpen, () => setMobileOpen(false))
 
 
   useEffect(() => {
@@ -94,7 +101,7 @@ export default function Navbar({ categories }: { categories: Category[] }) {
         }
       `}</style>
 
-      <nav style={{
+      <nav ref={navRef} style={{
         position: "fixed",
         top: 0,
         width: "100%",
@@ -199,17 +206,12 @@ export default function Navbar({ categories }: { categories: Category[] }) {
               color: "#123d28",
             }}
           >
-            {/* Contact */}
-            <Link href="/contact" className="nav-icon-btn">
-              <Mail size={20} />
-              <span>Contact Us</span>
-            </Link>
-
             {/* Account */}
             {session ? (
-              <div style={{ position: "relative" }}>
+              <div ref={accountRef} style={{ position: "relative" }}>
                 <button
                   className="nav-icon-btn"
+                  aria-expanded={accountOpen}
                   onClick={() => setAccountOpen((p) => !p)}
                 >
                   <div style={{
@@ -231,12 +233,7 @@ export default function Navbar({ categories }: { categories: Category[] }) {
                 </button>
 
                 {accountOpen && (
-                  <>
-                    <div
-                      style={{ position: "fixed", inset: 0, zIndex: 40 }}
-                      onClick={() => setAccountOpen(false)}
-                    />
-                    <div style={{
+                    <div className="menu-drop" style={{
                       position: "absolute",
                       right: 0,
                       top: "calc(100% + 12px)",
@@ -288,7 +285,6 @@ export default function Navbar({ categories }: { categories: Category[] }) {
                         </button>
                       </div>
                     </div>
-                  </>
                 )}
               </div>
             ) : (
@@ -320,6 +316,11 @@ export default function Navbar({ categories }: { categories: Category[] }) {
                 </Link>
               </div>
             )}
+
+            {/* Contact (icon only, so the label is for screen readers and the tooltip) */}
+            <Link href="/contact" className="nav-icon-btn" aria-label="Contact us" title="Contact us">
+              <Mail size={22} />
+            </Link>
 
             {/* Cart */}
             <Link

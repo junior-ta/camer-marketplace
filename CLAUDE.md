@@ -32,7 +32,8 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - Show product photos with `components/ProductImage.tsx`. Only photos in our own storage bucket are displayed (also enforced in `next.config.ts` and the CSP); others show "No image".
 - `proxy.ts` protects only `/cart`, `/checkout`, `/orders`. `/admin` is not covered: the page redirects client-side, and the real protection is `isAdmin(req)` in each admin API route.
 - The cart lives in the DB. `CartContext` mirrors it in the client, so only logged-in users have a cart. Quantity changes and removals show at once and save in the background (rolled back if the server refuses); call `waitForSaves()` before anything that reads the cart from the DB, as checkout does.
-- The homepage filters (`search`, `category`, `maxPrice`, `pages`) live in the URL. The component only changes the URL and the server sends the results.
+- The homepage filters (`search`, `category`, `minPrice`, `maxPrice`, `inStock`, `sort`, `pages`) live in the URL. The component only changes the URL and the server sends the results. Options and defaults are in `lib/productFilters.ts` (safe for client and server); the search, filter and sort controls are in `components/ShopToolbar.tsx`.
+- Homepage motion (category carousel, shipping ticker, fading dot, menus) is CSS in `globals.css` and is reduced when the visitor's system turns animations off. The dev machine's Windows has animations off, so test with them on. Use `components/Arrows.tsx` for every arrow, and `useCloseOutside` for hand-made menus.
 - `app/layout.tsx` loads the categories and passes them to `Navbar` and `Footer`, so menus follow the `categories` table. Never hard-code category lists. The `other` category is for misfit products: `lib/catalog.ts` hides it from shoppers, while the admin form still offers it. Category pictures are 900x1200 and set by hand in the database (no admin page yet).
 - Policy pages (`/shipping-policy`, `/privacy`, `/terms`) use `components/PolicyPage.tsx`. Returns are a section of the terms. `/privacy` describes what the code does: update it when adding analytics, email or other services.
 - Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
@@ -66,7 +67,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - Every route: try/catch, Zod-validate input first, identity from `getToken()` (never from request body), prices from DB (never from client).
 - Admin routes call `isAdmin(req)` (ADMIN_EMAILS).
 - Errors: inline on forms (login shows inline box); toasts via sonner (1s default set in `app/layout.tsx`; errors usually pass `duration: 2500`).
-- Styling: hand-written inline style objects, forest green #123d28 (buttons, headings, footer), amber #f6a429 accents, link/price green #006b35, cream bg #fffaf1, Inter with Libre Baskerville for large headings (`.display-font`), pill buttons, radius 16–20. Responsive classes in globals.css: `.detail-grid .cart-grid .checkout-grid .contact-grid .page-padding .footer-grid .hero .category-tiles`.
+- Styling: hand-written inline style objects, forest green #123d28 (buttons, headings, footer), amber #f6a429 accents, link/price green #006b35, cream bg #fffaf1, Inter with Libre Baskerville for large headings (`.display-font`), pill buttons, radius 16–20. Responsive classes in globals.css: `.detail-grid .cart-grid .checkout-grid .contact-grid .page-padding .footer-grid .hero .depth-stage`.
 - Loading states use Skeleton components.
 - Annotate code with explanatory comments. Work one step at a time and explain what each change does.
 

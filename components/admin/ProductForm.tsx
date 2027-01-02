@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, ImagePlus } from "lucide-react"
+import { ArrowIcon } from "@/components/Arrows"
+import { ImagePlus } from "lucide-react"
 import { MAX_PRODUCT_IMAGES, slugify } from "@/lib/productInput"
 import { PRODUCT_IMAGE_PREFIX } from "@/lib/productImages"
 import { resizeImage } from "@/lib/resizeImage"
@@ -139,7 +140,7 @@ export default function ProductForm({ product }: { product?: ProductRecord }) {
             display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 20,
             fontSize: 13, fontWeight: 600, color: "#006b35", textDecoration: "none",
           }}>
-            <ArrowLeft size={16} /> Back to products
+            <ArrowIcon direction="left" size={18} /> Back to products
           </Link>
           <h1 style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-0.04em", color: "#123d28" }}>
             {product ? "Edit product" : "Add a product"}

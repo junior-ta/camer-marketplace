@@ -12,8 +12,9 @@ import {
 import { useSession } from "next-auth/react"
 import { toast } from "sonner"
 import StockBadge from "@/components/StockBadge"
-import { ShoppingCart, Truck, Shield, ChevronDown, ChevronUp } from "lucide-react"
+import { ShoppingCart, Truck, Shield } from "lucide-react"
 import { useCart } from "@/components/CartContext"
+import { ChevronIcon } from "@/components/Arrows"
 import ProductImage from "@/components/ProductImage"
 import type { ProductDetails } from "@/lib/catalog"
 
@@ -61,7 +62,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
             onMouseEnter={(e) => (e.currentTarget.style.color = "#006b35")}
             onMouseLeave={(e) => (e.currentTarget.style.color = "#6b7280")}
           >Shop</Link>
-          <span>›</span>
+          <ChevronIcon direction="right" size={14} />
           {product.categories && (
             <>
               <Link href={`/?category=${product.categories.slug}`}
@@ -71,7 +72,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
               >
                 {product.categories.name}
               </Link>
-              <span>›</span>
+              <ChevronIcon direction="right" size={14} />
             </>
           )}
           <span style={{ color: "#1a1c1c", fontWeight: 600 }}>{product.name}</span>
@@ -326,7 +327,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
                 <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", color: "#1a1c1c" }}>
                   Description
                 </span>
-                {descOpen ? <ChevronUp size={16} color="#6b7280" /> : <ChevronDown size={16} color="#6b7280" />}
+                <ChevronIcon direction="down" size={20} open={descOpen} />
               </button>
               {descOpen && (
                 <p style={{ fontSize: 14, lineHeight: 1.8, color: "#4b5563" }}>
@@ -350,7 +351,7 @@ export default function ProductDetail({ product }: { product: ProductDetails }) 
                 <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.12em", color: "#1a1c1c" }}>
                   Shipping & Returns
                 </span>
-                {shippingOpen ? <ChevronUp size={16} color="#6b7280" /> : <ChevronDown size={16} color="#6b7280" />}
+                <ChevronIcon direction="down" size={20} open={shippingOpen} />
               </button>
               {shippingOpen && (
                 <p style={{ fontSize: 14, lineHeight: 1.8, color: "#4b5563" }}>
