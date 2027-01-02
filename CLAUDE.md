@@ -24,7 +24,7 @@ E-commerce site selling imported African products to customers in the USA. Plann
 - PowerShell: no `&&`; quote paths with parentheses, e.g. `"app/(auth)/login"`
 
 ## Environment variables (`.env.local`, never commit; template in `.env.example`, `lib/env.ts` is meant to validate them, but nothing imports it, so the check never runs)
-NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXTAUTH_SECRET, NEXTAUTH_URL (must match dev port 3002), STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_EMAILS (comma-separated).
+NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXTAUTH_SECRET, NEXTAUTH_URL (must match dev port 3002), STRIPE_SECRET_KEY, NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET, ADMIN_EMAILS (comma-separated), RESEND_API_KEY, ALERT_EMAIL, optional EMAIL_FROM.
 
 ## Architecture
 - The homepage and product pages are server components (`app/page.tsx`, `app/products/[id]/page.tsx`) that read from `lib/catalog.ts` and pass data to `components/HomePage.tsx` and `components/ProductDetail.tsx`. Other pages are client components that fetch from `app/api/*`. The browser never queries Supabase directly. Catalog reads use the anon `supabase` client (RLS applies); all other data routes use `supabaseAdmin`, which bypasses RLS, so each of those routes must do its own auth and ownership check (`.eq("user_id", token.id)`).
@@ -36,6 +36,7 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - Homepage motion (category carousel, shipping ticker, fading dot, menus) is CSS in `globals.css` and is reduced when the visitor's system turns animations off. The dev machine's Windows has animations off, so test with them on. Use `components/Arrows.tsx` for every arrow, and `useCloseOutside` for hand-made menus.
 - `app/layout.tsx` loads the categories and passes them to `Navbar` and `Footer`, so menus follow the `categories` table. Never hard-code category lists. The `other` category is for misfit products: `lib/catalog.ts` hides it from shoppers, while the admin form still offers it. Category pictures are 900x1200 and set by hand in the database (no admin page yet).
 - Policy pages (`/shipping-policy`, `/privacy`, `/terms`) use `components/PolicyPage.tsx`. Returns are a section of the terms. `/privacy` describes what the code does: update it when adding analytics, email or other services.
+- Emails to the owner go through `emailOwner()` in `lib/email.ts` (Resend, plain text, sent after the response, never throws): new orders, contact messages, and the webhook's order, address and stock problems. Give repeatable events a `onceKey`. Customer emails need a verified domain and EMAIL_FROM first.
 - Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
 - The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/` (git-ignored and kept local on purpose, like `docs/`; never commit either), run by hand in the SQL Editor.
 - Product admin: validation is shared in `lib/productInput.ts`. Stock only changes through `/stock` as a +/- amount with a compare-and-swap update, never through the edit form, so a sale is not overwritten. New photos must come from our storage bucket and are resized in the browser. Products are hidden (`is_active`), not deleted, because past orders use their details.
@@ -103,7 +104,7 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - In-memory rate limiter isn't serverless-safe → Upstash Redis.
 - Registration does not verify email ownership, and admin rights depend only on the email, so admin emails must be registered before launch.
 - `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
-- Email alert if stock decrement fails in webhook (currently only logs STOCK ALERT); order/reset emails.
+- Emails to customers (order confirmation, password reset): need a verified domain in Resend.
 - Stub: "Forgot password".
 - The second Chin Chin photo is still a starter stock photo.
 - Products have no size or color options, which clothing, shoes and wigs need.

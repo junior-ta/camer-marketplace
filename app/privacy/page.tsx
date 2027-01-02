@@ -46,6 +46,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Stripe, for payments and sales tax</li>
         <li>Supabase, which hosts our database and product photos</li>
+        <li>Resend, which emails us your order details and contact messages</li>
         <li>The company that hosts this website</li>
         <li>Shipping carriers, who receive your name and delivery address</li>
         <li>Authorities, when the law requires it</li>

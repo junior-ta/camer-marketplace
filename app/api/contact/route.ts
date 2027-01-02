@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/lib/supabase"
+import { emailOwner } from "@/lib/email"
 import { z } from "zod"
+
+// Resend allows 100 emails a day. Contact messages may use at most this many, so
+// a spammer cannot block the order emails. Later messages are still saved.
+const MAX_CONTACT_EMAILS_PER_DAY = 40
 
 // Validation schema for contact form submissions
 const contactSchema = z.object({
@@ -33,6 +38,28 @@ export async function POST(req: NextRequest) {
       .insert({ name, email, message })
 
     if (error) throw error
+
+    const { count } = await supabaseAdmin
+      .from("contact_messages")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", new Date(Date.now() - 24 * 60 * 60_000).toISOString())
+
+    if ((count ?? 0) <= MAX_CONTACT_EMAILS_PER_DAY) {
+      emailOwner({
+        subject: `Message from ${name}`,
+        replyTo: email, // pressing Reply answers the customer
+        lines: [
+          `${name} (${email}) wrote through the contact page:`,
+          "",
+          message,
+          "",
+          "Press Reply to answer them.",
+          count === MAX_CONTACT_EMAILS_PER_DAY
+            ? "Note: this is the last contact email for now because there were many today. New ones are in Supabase, table contact_messages."
+            : null,
+        ],
+      })
+    }
 
     return NextResponse.json(
       { message: "Message sent successfully" },

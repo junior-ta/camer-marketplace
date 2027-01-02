@@ -3,6 +3,7 @@ import { createHash } from "crypto"
 import Stripe from "stripe"
 import { supabaseAdmin } from "@/lib/supabase"
 import { refreshCatalog } from "@/lib/catalog"
+import { emailOwner } from "@/lib/email"
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -51,6 +52,26 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error("Webhook handler error:", err)
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object as Stripe.Checkout.Session
+      emailOwner({
+        subject: "Problem: a paid order is not fully saved",
+        onceKey: `order-failed-${session.id}`,
+        lines: [
+          "A customer paid, but the site could not finish saving the order.",
+          "",
+          `Customer: ${session.customer_details?.email ?? "unknown"}`,
+          `Paid: $${((session.amount_total ?? 0) / 100).toFixed(2)}`,
+          `Reason: ${err instanceof Error ? err.message : "unknown"}`,
+          "",
+          "What to do: usually nothing. Stripe tries again by itself, and you get the",
+          "\"New order\" email once it works. If that has not come after a few hours,",
+          "look up this payment in Stripe and check the order in the admin pages:",
+          `Stripe session: ${session.id}`,
+          `${process.env.NEXTAUTH_URL}/admin/orders`,
+        ],
+      })
+    }
     return NextResponse.json({ error: "Webhook handler failed" }, { status: 500 })
   }
 
@@ -72,7 +93,12 @@ async function getPaidItems(sessionId: string) {
     if (!product_id || !line.quantity || line.price?.unit_amount == null) {
       throw new Error(`Cannot read line item ${line.id} of ${sessionId}`)
     }
-    return { product_id, quantity: line.quantity, price: line.price.unit_amount / 100 }
+    return {
+      product_id,
+      name: line.description ?? product.name,
+      quantity: line.quantity,
+      price: line.price.unit_amount / 100,
+    }
   })
 
   if (items.length === 0) throw new Error(`No line items in ${sessionId}`)
@@ -100,7 +126,11 @@ async function findOrCreateOrder(session: Stripe.Checkout.Session, userId: strin
     .select("id")
     .single()
 
-  // If a repeat created it at the same moment, this fails and Stripe tries again
+  // A repeat created it at the same moment (23505 = already exists): use that one
+  if (error?.code === "23505") {
+    const other = await find()
+    if (other.data) return { id: other.data.id as string, hasItems: other.data.order_items.length > 0 }
+  }
   if (error || !data) throw new Error(`Failed to create order: ${error?.message}`)
   return { id: data.id as string, hasItems: false }
 }
@@ -135,6 +165,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
   // ── 1. Create the order record, or find it if this is a repeat ──
   const order = await findOrCreateOrder(session, user_id, totalAmount)
+  const orderNumber = order.id.slice(0, 8).toUpperCase()
+  const orderLink = `${process.env.NEXTAUTH_URL}/admin/orders/${order.id}`
 
   // ── Save delivery address, shipping and tax ────────────────
   // Done separately from the insert above so that a problem here
@@ -161,6 +193,18 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       `⚠️ SHIPPING ALERT: Order ${order.id} — address not saved, look it up in Stripe (${session.id}):`,
       shippingError?.message ?? "no address in Stripe session"
     )
+    emailOwner({
+      subject: `Problem: no delivery address for order #${orderNumber}`,
+      onceKey: `no-address-${order.id}`,
+      lines: [
+        "This order is paid, but its delivery address could not be saved.",
+        "",
+        "What to do: find the payment in Stripe and copy the address from there",
+        "before you ship.",
+        `Stripe session: ${session.id}`,
+        `Order: ${orderLink}`,
+      ],
+    })
   }
 
   // ── 2. Create order items ──────────────────────────────────
@@ -187,6 +231,40 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     }
   }
 
+  const itemList = paidItems.map((i) => `- ${i.quantity} x ${i.name} ($${i.price.toFixed(2)} each)`)
+  const emailStockProblem = () =>
+    emailOwner({
+      subject: `Problem: stock not lowered for order #${orderNumber}`,
+      onceKey: `stock-${order.id}`,
+      lines: [
+        "This order is paid, but the stock was not lowered. The shop may show more",
+        "items than you have.",
+        "",
+        "What to do: lower the stock by hand for these products:",
+        ...itemList,
+        "",
+        `${process.env.NEXTAUTH_URL}/admin/products`,
+      ],
+    })
+  const emailNewOrder = () =>
+    emailOwner({
+      subject: `New order #${orderNumber}: $${totalAmount.toFixed(2)}`,
+      onceKey: `new-order-${order.id}`,
+      lines: [
+        "You have a new paid order.",
+        "",
+        ...itemList,
+        "",
+        `Total paid: $${totalAmount.toFixed(2)} (with shipping and tax)`,
+        `Customer: ${session.customer_details?.email ?? "see the order"}`,
+        shipping?.address
+          ? `Ship to: ${shipping.name}, ${shipping.address.city}, ${shipping.address.state}`
+          : null,
+        "",
+        `Full address and details: ${orderLink}`,
+      ],
+    })
+
   // ── 3. Confirm reservation + decrement stock atomically ────
   // Only the run that changes the hold to "confirmed" may go on, so a repeat
   // never takes the stock twice or empties a cart the shopper has refilled.
@@ -209,6 +287,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     if (error) throw error
     if (!count) {
       console.error(`⚠️ STOCK ALERT: Order ${order.id} — no reservation found, lower its stock by hand`)
+      emailStockProblem()
+      emailNewOrder()
     }
     return
   }
@@ -233,6 +313,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       `⚠️ STOCK ALERT: Order ${order.id} — stock decrement failed:`,
       stockError.message
     )
+    emailStockProblem()
   }
 
   // The shop pages should show the new stock right away
@@ -244,6 +325,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     .delete()
     .eq("user_id", user_id)
 
+  emailNewOrder()
   console.log(`✅ Order ${order.id} created for user ${user_id}`)
 }
 

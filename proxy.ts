@@ -68,6 +68,16 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // Contact form: 5 messages per 10 minutes, because each one sends an email
+  if (pathname === "/api/contact") {
+    if (!rateLimit(ip, "contact", 5, 10 * 60_000)) {
+      return NextResponse.json(
+        { error: "Too many messages. Please wait a few minutes and try again." },
+        { status: 429 }
+      )
+    }
+  }
+
   // Checkout: 10 req/min
   if (pathname.startsWith("/api/checkout")) {
     if (!rateLimit(ip, "checkout", 10, 60_000)) {
