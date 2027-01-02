@@ -1,11 +1,12 @@
 import { after } from "next/server"
 
-// ── Emails to the shop owner (server only) ─────────────────────
-// Sent through Resend to ALERT_EMAIL. Emails are plain text, so nothing a
+// ── Emails (server only) ───────────────────────────────────────
+// Sent through Resend. Emails are plain text, so nothing a
 // customer types can turn into links or code in disguise.
 // An email problem is only logged: it must never break an order or a message.
 
-interface OwnerEmail {
+interface Email {
+  to: string | undefined
   subject: string
   lines: (string | null)[] // null lines are left out
   replyTo?: string
@@ -14,11 +15,11 @@ interface OwnerEmail {
   onceKey?: string
 }
 
-async function send({ subject, lines, replyTo, onceKey }: OwnerEmail) {
+// Waits for Resend, so call it inside after() when someone is waiting for a reply
+export async function sendEmail({ to, subject, lines, replyTo, onceKey }: Email) {
   const key = process.env.RESEND_API_KEY
-  const to = process.env.ALERT_EMAIL
   if (!key || !to) {
-    console.error(`Email not sent, RESEND_API_KEY or ALERT_EMAIL is missing: ${subject}`)
+    console.error(`Email not sent, RESEND_API_KEY or the address is missing: ${subject}`)
     return
   }
 
@@ -48,7 +49,8 @@ async function send({ subject, lines, replyTo, onceKey }: OwnerEmail) {
   }
 }
 
-// Sends after the reply has gone out, so shoppers and Stripe never wait for it
-export function emailOwner(email: OwnerEmail) {
-  after(() => send(email))
+// To the shop owner (ALERT_EMAIL). Sends after the reply has gone out, so
+// shoppers and Stripe never wait for it.
+export function emailOwner(email: Omit<Email, "to">) {
+  after(() => sendEmail({ to: process.env.ALERT_EMAIL, ...email }))
 }

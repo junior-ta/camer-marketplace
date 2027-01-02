@@ -37,6 +37,8 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - `app/layout.tsx` loads the categories and passes them to `Navbar` and `Footer`, so menus follow the `categories` table. Never hard-code category lists. The `other` category is for misfit products: `lib/catalog.ts` hides it from shoppers, while the admin form still offers it. Category pictures are 900x1200 and set by hand in the database (no admin page yet).
 - Policy pages (`/shipping-policy`, `/privacy`, `/terms`) use `components/PolicyPage.tsx`. Returns are a section of the terms. `/privacy` describes what the code does: update it when adding analytics, email or other services.
 - Emails to the owner go through `emailOwner()` in `lib/email.ts` (Resend, plain text, sent after the response, never throws): new orders, contact messages, and the webhook's order, address and stock problems. Give repeatable events a `onceKey`. Customer emails need a verified domain and EMAIL_FROM first.
+- Pages that need a login must wait while `useSession()` is `"loading"`, and use `ready` from `useCart()` before treating the cart as empty; otherwise a refresh redirects.
+- Password reset (`lib/passwordReset.ts`): a signed link, nothing stored. The signature covers the current password hash, so a link dies once the password changes. Changing NEXTAUTH_SECRET also ends all links and sessions.
 - Order status transitions live in `lib/orderStatus.ts` (API and admin pages). Cancelling an order does not restock items or refund the payment.
 - The DB schema, RLS policies and SQL functions exist only in Supabase; the repo only holds SQL for later changes, in `supabase/` (git-ignored and kept local on purpose, like `docs/`; never commit either), run by hand in the SQL Editor.
 - Product admin: validation is shared in `lib/productInput.ts`. Stock only changes through `/stock` as a +/- amount with a compare-and-swap update, never through the edit form, so a sale is not overwritten. New photos must come from our storage bucket and are resized in the browser. Products are hidden (`is_active`), not deleted, because past orders use their details.
@@ -47,8 +49,8 @@ NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_K
 - `lib/`: `supabase.ts` (`supabase` anon, `supabaseAdmin` service role), `auth.ts`, `admin.ts` (`isAdmin(req)`), `env.ts`
 - `components/`: Navbar, Footer, PolicyPage, CartContext (`useCart`), ProductCard, StockBadge, Skeleton, SessionProvider, `ui/` (shadcn)
 - `app/layout.tsx`: SessionProvider > CartProvider > Navbar + children + sonner Toaster
-- Pages: `/`, `/shipping-policy`, `/privacy`, `/terms`, `/login`, `/register`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, plus `not-found`, `error`, `global-error`
-- API: `auth/[...nextauth]`, `auth/register`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/products`, `admin/products/[id]`, `admin/products/[id]/stock`, `admin/check`, `admin/upload`
+- Pages: `/`, `/shipping-policy`, `/privacy`, `/terms`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/products/[id]`, `/cart`, `/checkout`, `/checkout/success`, `/checkout/cancel`, `/orders`, `/orders/[id]`, `/contact`, `/admin/orders`, `/admin/orders/[id]` (receipt, buyer, address, payment), `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, plus `not-found`, `error`, `global-error`
+- API: `auth/[...nextauth]`, `auth/register`, `auth/forgot-password`, `auth/reset-password`, `products`, `products/[id]`, `categories`, `cart`, `cart/[id]`, `checkout`, `checkout/cancel`, `stripe` (webhook), `orders`, `orders/[id]`, `contact`, `admin/orders`, `admin/orders/[id]`, `admin/products`, `admin/products/[id]`, `admin/products/[id]/stock`, `admin/check`, `admin/upload`
 
 ## Critical gotchas
 - Next 16: file is `proxy.ts`, export `async function proxy(req)`. Not `middleware.ts`.
@@ -103,9 +105,9 @@ Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin,
 - Deploy (e.g. Vercel), smoke test, register production Stripe webhook, switch to live keys.
 - In-memory rate limiter isn't serverless-safe → Upstash Redis.
 - Registration does not verify email ownership, and admin rights depend only on the email, so admin emails must be registered before launch.
-- `/checkout`, `/orders` and `/orders/[id]` redirect on refresh because they do not wait for `useSession()` to finish loading (fixed on the admin pages).
 - Emails to customers (order confirmation, password reset): need a verified domain in Resend.
-- Stub: "Forgot password".
+- Password reset emails reach only the Resend account's own address until a domain is verified.
+- Changing a password does not sign out other devices (JWT sessions).
 - The second Chin Chin photo is still a starter stock photo.
-- Products have no size or color options, which clothing, shoes and wigs need.
+- After launch, only when the owner asks: size and color options (clothing, shoes, wigs). Plan: each option has its own stock and optional price; products without options stay as they are. Touches the database, cart, reservations, checkout, webhook, order pages, emails and product admin.
 - Fix the setState-in-effect lint error in Navbar.

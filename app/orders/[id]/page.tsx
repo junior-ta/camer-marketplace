@@ -120,12 +120,14 @@ function StatusTimeline({ status }: { status: string }) {
 export default function OrderDetailPage() {
   const { id } = useParams()
   const router = useRouter()
-  const { data: session } = useSession()
+  const { status } = useSession()
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!session) {
+    // After a refresh it takes a moment to know who is signed in
+    if (status === "loading") return
+    if (status === "unauthenticated") {
       router.push("/login")
       return
     }
@@ -141,7 +143,7 @@ export default function OrderDetailPage() {
       })
       .catch(() => router.push("/orders"))
       .finally(() => setLoading(false))
-  }, [id, session, router])
+  }, [id, status, router])
 
   if (loading) {
     return (

@@ -251,9 +251,9 @@ function LoginPageInner() {
                       }}>
                         Password
                       </label>
-                      <a href="#" style={{ fontSize: 11, color: "#006b35", textDecoration: "none", fontWeight: 600 }}>
+                      <Link href="/forgot-password" style={{ fontSize: 11, color: "#006b35", textDecoration: "none", fontWeight: 600 }}>
                         Forgot password?
-                      </a>
+                      </Link>
                     </div>
                     <input
                       name="password"

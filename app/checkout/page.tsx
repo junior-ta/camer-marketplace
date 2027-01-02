@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react"
 import { useCart } from "@/components/CartContext"
 import { ArrowIcon } from "@/components/Arrows"
 import ProductImage from "@/components/ProductImage"
+import { Skeleton } from "@/components/Skeleton"
 import { toast } from "sonner"
 import { ShieldCheck, Lock } from "lucide-react"
 import Link from "next/link"
@@ -13,9 +14,9 @@ import { SHIPPING_FLAT_RATE } from "@/lib/shipping"
 import { RESERVATION_MINUTES, type UnavailableItem } from "@/lib/reservation-config"
 
 export default function CheckoutPage() {
-  const { data: session } = useSession()
+  const { status } = useSession()
   const router = useRouter()
-  const { items, subtotal, itemCount, updateItem, removeItem, refreshCart, waitForSaves } = useCart()
+  const { items, subtotal, itemCount, ready, updateItem, removeItem, refreshCart, waitForSaves } = useCart()
   const [loading, setLoading] = useState(false)
   // Products that sold out (or ran low) since they were added to the cart
   const [unavailable, setUnavailable] = useState<UnavailableItem[]>([])
@@ -23,15 +24,25 @@ export default function CheckoutPage() {
 
   // Redirect to login if not authenticated
   useEffect(() => {
-    if (!session) {
+    // After a refresh it takes a moment to know who is signed in and to load
+    // the cart, so only leave once we are sure
+    if (status === "unauthenticated") {
       router.push("/login")
-    } else if (itemCount === 0) {
+    } else if (ready && itemCount === 0) {
       router.push("/cart")
     }
-  }, [session, itemCount, router])
+  }, [status, ready, itemCount, router])
 
-  // Then add a loading guard before the return:
-  if (!session || itemCount === 0) return null
+  if (status !== "authenticated" || itemCount === 0) {
+    return (
+      <div className="page-padding" style={{ backgroundColor: "#fffaf1", minHeight: "100vh", padding: "40px 40px 80px" }}>
+        <div style={{ maxWidth: 960, margin: "0 auto" }}>
+          <Skeleton width={220} height={36} style={{ marginBottom: 40 }} />
+          <Skeleton height={320} borderRadius={20} />
+        </div>
+      </div>
+    )
+  }
 
   // Lowers each unavailable item to what is left, or removes it if none are.
   // Everything else in the cart stays as it is.

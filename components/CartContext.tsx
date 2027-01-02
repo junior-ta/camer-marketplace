@@ -33,6 +33,7 @@ interface CartContextValue {
   itemCount: number             // total number of items (sum of quantities)
   subtotal: number              // total price before shipping
   loading: boolean              // true while fetching
+  ready: boolean                // true once this user's cart was fetched (an empty list may just be early)
   addItem: (productId: string, quantity?: number) => Promise<void>
   updateItem: (cartItemId: string, quantity: number) => Promise<void>
   removeItem: (cartItemId: string) => Promise<void>
@@ -73,6 +74,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession()
   const [items, setItems] = useState<CartItem[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
 
   // Only the email, because next-auth makes a new session object every time the
   // window regains focus, which would reload the cart for nothing
@@ -118,6 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       console.error("refreshCart error:", err)
     } finally {
       setLoading(false)
+      setLoadedFor(userEmail)
     }
   }, [userEmail, showItems, waitForSaves])
 
@@ -222,6 +225,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         itemCount,
         subtotal,
         loading,
+        ready: !!userEmail && loadedFor === userEmail,
         addItem,
         updateItem,
         removeItem,

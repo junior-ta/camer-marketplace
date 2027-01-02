@@ -62,14 +62,16 @@ function StatusBadge({ status }: { status: string }) {
 
 
 export default function OrdersPage() {
-  const { data: session } = useSession()
+  const { status } = useSession()
   const router = useRouter()
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 
   // Redirect to login if not authenticated
   useEffect(() => {
-    if (!session) {
+    // After a refresh it takes a moment to know who is signed in
+    if (status === "loading") return
+    if (status === "unauthenticated") {
       router.push("/login")
       return
     }
@@ -80,7 +82,7 @@ export default function OrdersPage() {
       .then((data) => setOrders(Array.isArray(data) ? data : []))
       .catch((err) => console.error("Failed to fetch orders:", err))
       .finally(() => setLoading(false))
-  }, [session, router])
+  }, [status, router])
 
   // Loading state
   if (loading) {

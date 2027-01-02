@@ -68,6 +68,16 @@ export async function proxy(req: NextRequest) {
     }
   }
 
+  // Forgot and reset password: 5 tries each per 10 minutes
+  if (pathname === "/api/auth/forgot-password" || pathname === "/api/auth/reset-password") {
+    if (!rateLimit(ip, pathname, 5, 10 * 60_000)) {
+      return NextResponse.json(
+        { error: "Too many tries. Please wait a few minutes and try again." },
+        { status: 429 }
+      )
+    }
+  }
+
   // Contact form: 5 messages per 10 minutes, because each one sends an email
   if (pathname === "/api/contact") {
     if (!rateLimit(ip, "contact", 5, 10 * 60_000)) {

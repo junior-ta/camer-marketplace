@@ -12,9 +12,9 @@ import ProductImage from "@/components/ProductImage"
 import { CartItemSkeleton, Skeleton } from "@/components/Skeleton"
 
 export default function CartPage() {
-  const { data: session } = useSession()
+  const { status } = useSession()
   const router = useRouter()
-  const { items, itemCount, subtotal, loading, updateItem, removeItem } = useCart()
+  const { items, itemCount, subtotal, ready, updateItem, removeItem } = useCart()
 
 
   async function handleQuantityChange(cartItemId: string, newQty: number, stockQty: number) {
@@ -41,8 +41,8 @@ export default function CartPage() {
     }
   }
 
-  // Redirect to login if not authenticated
-  if (!session) {
+  // Visitors who are not signed in have no cart
+  if (status === "unauthenticated") {
     return (
       <div style={{
         minHeight: "80vh",
@@ -73,7 +73,7 @@ export default function CartPage() {
   }
 
   // Loading skeleton (only when there is nothing to show yet)
-  if (loading && items.length === 0) {
+  if (!ready && items.length === 0) {
     return (
       <div style={{
         backgroundColor: "#fffaf1", minHeight: "100vh",
