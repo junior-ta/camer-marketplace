@@ -11,6 +11,10 @@ const CATALOG_TAG = "catalog"
 export const PAGE_SIZE = 12
 export const PRICE_LIMIT = 500 // top of the price slider, meaning "any price"
 
+// Holds products that fit nowhere else. Admins can choose it, but shoppers never
+// see the category itself, only its products (under All and in search).
+const HIDDEN_CATEGORY = "other"
+
 export interface Category {
   id: string
   name: string
@@ -38,6 +42,11 @@ export interface ProductFilters {
   maxPrice: number
 }
 
+// Removes the category label from products in the hidden category
+function hideCategory<T extends CatalogProduct>(product: T): T {
+  return product.categories?.slug === HIDDEN_CATEGORY ? { ...product, categories: null } : product
+}
+
 // Call after anything that changes products, prices or stock
 export function refreshCatalog() {
   revalidateTag(CATALOG_TAG, { expire: 0 })
@@ -49,6 +58,7 @@ export const getCategories = unstable_cache(
     const { data, error } = await supabase
       .from("categories")
       .select("id, name, slug, image_url")
+      .neq("slug", HIDDEN_CATEGORY)
       .order("name")
     if (error) throw error
     return data
@@ -72,7 +82,7 @@ async function queryProducts(
 
   const { data, error, count } = await query
   if (error) throw error
-  return { products: data as unknown as CatalogProduct[], total: count ?? 0 }
+  return { products: (data as unknown as CatalogProduct[]).map(hideCategory), total: count ?? 0 }
 }
 
 const cachedProducts = unstable_cache(queryProducts, ["products"], {
@@ -98,7 +108,7 @@ export const getProduct = unstable_cache(
       .eq("is_active", true)
       .maybeSingle()
     if (error) throw error
-    return data as unknown as ProductDetails | null
+    return data && hideCategory(data as unknown as ProductDetails)
   },
   ["product"],
   { tags: [CATALOG_TAG], revalidate: 60 }

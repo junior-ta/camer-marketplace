@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import PolicyPage from "@/components/PolicyPage"
-import { PHOTO_CREDITS } from "@/lib/photoCredits"
 import { RESERVATION_MINUTES } from "@/lib/reservation-config"
 
 export const metadata: Metadata = {
@@ -93,8 +92,7 @@ export default function TermsPage() {
 
       <h2>Governing law</h2>
       <p>
-        These terms follow the laws of the United States and of the state where Camer-Market is
-        established.
+        These terms follow the laws of the State of New York and the federal laws of the United States.
       </p>
 
       <h2>Changes to these terms</h2>
@@ -102,18 +100,6 @@ export default function TermsPage() {
         We may update these terms. The version on this page when you place an order is the one that
         applies to that order.
       </p>
-
-      {/* These photo licenses require naming the author. Remove a line once its photo is replaced. */}
-      <h2 id="photo-credits">Photo credits</h2>
-      <p>Some photos on this site are shared by their authors under Creative Commons licenses. We cropped or resized them.</p>
-      <ul>
-        {PHOTO_CREDITS.map((c) => (
-          <li key={c.page}>
-            <a href={c.page} target="_blank" rel="noopener noreferrer">{c.subject}</a> by {c.author},{" "}
-            <a href={c.licenseUrl} target="_blank" rel="noopener noreferrer">{c.license}</a>
-          </li>
-        ))}
-      </ul>
     </PolicyPage>
   )
 }
