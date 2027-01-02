@@ -184,13 +184,8 @@ export async function POST(req: NextRequest) {
         metadata: {
           user_id: token.id as string,
           temp_reservation_id: tempSessionId,
-          cart_items: JSON.stringify(
-            items.map((i) => ({
-              product_id: i.product_id,
-              quantity:   i.quantity,
-              price:      i.price,
-            }))
-          ),
+          // The cart is not copied here: Stripe allows only 500 characters per
+          // value. The webhook reads the products from line_items instead.
         },
         success_url: `${process.env.NEXTAUTH_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.NEXTAUTH_URL}/checkout/cancel?session_id={CHECKOUT_SESSION_ID}`,

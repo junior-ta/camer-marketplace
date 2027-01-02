@@ -79,9 +79,9 @@ Tables: `users, categories, products, cart_items, orders, order_items, contact_m
 - Storage bucket `product_images`: public read, service-role writes.
 
 ## Checkout flow
-1. `/checkout` → `POST /api/checkout`: auth, read cart from DB, close the user's earlier reservations and expired ones on the same products, `reserve_stock_atomic` (12-min hold, `RESERVATION_MINUTES`; refusal returns 409 with an `unavailable` list), create Stripe session with DB prices; metadata has user_id, reservation id, cart items; `cancel_url` carries `?session_id={CHECKOUT_SESSION_ID}`.
+1. `/checkout` → `POST /api/checkout`: auth, read cart from DB, close the user's earlier reservations and expired ones on the same products, `reserve_stock_atomic` (12-min hold, `RESERVATION_MINUTES`; refusal returns 409 with an `unavailable` list), create Stripe session with DB prices; metadata has user_id and the temporary reservation id, never the cart (500-character limit per value); `cancel_url` carries `?session_id={CHECKOUT_SESSION_ID}`.
 2. Cancel → `/checkout/cancel` calls `/api/checkout/cancel` to release the reservation.
-3. Webhook `checkout.session.completed`: create order + order_items, confirm reservation, `decrement_stock_atomic`, clear cart. `checkout.session.expired`: release reservation.
+3. Webhook `checkout.session.completed`: read the paid products from Stripe's line items (`product_data.metadata.product_id`), create order + order_items, confirm reservation, `decrement_stock_atomic`, clear cart. Stripe repeats events, and a thrown error makes it retry, so every step must be safe to run twice: one order per `stripe_session_id`, fixed `order_items` ids, and only the run that confirms the reservation touches stock and cart. Failed item saves log ORDER ALERT. `checkout.session.expired`: release reservation.
 4. Admin moves orders through statuses via `PATCH /api/admin/orders/[id]` (transition rules enforced).
 
 Shipping and tax: one flat rate per order, set in `lib/shipping.ts` and shared by the API and UI. `products.shipping_options` is no longer used. Stripe collects a US address and Stripe Tax adds sales tax (needs setup in the Stripe dashboard, or session creation fails). The webhook saves name, address, shipping and tax on `orders` (columns from `supabase/001_order_shipping_and_tax.sql`) after inserting the order, and logs SHIPPING ALERT if that fails.
@@ -95,8 +95,6 @@ Security headers + CSP; rate limiting in `proxy.ts`; route protection (`/cart`, 
 Phases 1–9 done (auth, catalog, cart, Stripe checkout, orders, contact, admin, reservations, responsive, loading/error states, env config).
 
 ## Known issues (found 2027-01-01; remove when fixed)
-- `/api/checkout` stores the cart as JSON in one Stripe metadata value, which Stripe caps at 500 characters. At about 80 characters per line, carts with roughly 7+ different products will fail, after stock has been reserved.
-- The webhook ignores errors from the `order_items` insert, so a paid order could be saved without its items.
 - `npm run lint` has one error: set-state-in-effect in `components/Navbar.tsx`.
 
 ## Remaining / TODO
